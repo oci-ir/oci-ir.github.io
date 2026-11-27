@@ -134,16 +134,14 @@ def cmd_send(args):
         return
     rest_key = os.environ["KAKAO_REST_KEY"]
     secret = os.environ.get("KAKAO_CLIENT_SECRET", "")
-    access, new_refresh = kakao.refresh(rest_key, os.environ["KAKAO_REFRESH_TOKEN"], secret)
+    import token_store
+    access, new_refresh = kakao.refresh(rest_key, token_store.load(), secret)
 
-    if new_refresh:  # 리프레시 토큰이 교체되면 시크릿도 갱신
-        repo, pat = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GH_PAT")
-        if repo and pat:
-            import gh_secret
-            gh_secret.update_secret(repo, "KAKAO_REFRESH_TOKEN", new_refresh, pat)
-            print("카카오 리프레시 토큰 갱신 → 시크릿 업데이트 완료")
+    if new_refresh:  # 만료 1개월 전부터 새 리프레시 토큰이 나옴 → 암호화해 저장(자동 연장)
+        if token_store.save(new_refresh):
+            print("카카오 로그인 자동 연장 → 새 토큰 암호화 저장")
         else:
-            print("[경고] 리프레시 토큰이 갱신됐지만 GH_PAT가 없어 저장하지 못했습니다.")
+            print("[경고] 리프레시 토큰이 갱신됐지만 KAKAO_TOKEN_KEY가 없어 저장하지 못했습니다.")
 
     uuids = [u.strip() for u in os.environ.get("KAKAO_RECEIVER_UUIDS", "").split(",") if u.strip()]
     d = datetime.strptime(p["date"], "%Y%m%d")
