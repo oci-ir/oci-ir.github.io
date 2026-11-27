@@ -35,17 +35,22 @@ def _h(access: str) -> dict:
 
 
 def friends(access: str) -> list[dict]:
-    out, offset = [], 0
-    while True:
-        r = requests.get(f"{API}/v1/api/talk/friends", headers=_h(access),
-                         params={"offset": offset, "limit": 100, "friend_order": "nickname"}, timeout=20)
-        if r.status_code != 200:
-            raise RuntimeError(f"친구 목록 조회 실패: {r.status_code} {r.text}")
-        el = r.json().get("elements", [])
-        out += el
-        if len(el) < 100:
-            return out
-        offset += 100
+    """카카오 친구 목록은 정렬 방식마다 결과가 달라지는 경우가 있어(일부 누락), 모든 정렬로 조회해 합친다."""
+    found: dict[str, dict] = {}
+    for order in ("favorite", "nickname", "age"):
+        offset = 0
+        while True:
+            r = requests.get(f"{API}/v1/api/talk/friends", headers=_h(access),
+                             params={"offset": offset, "limit": 100, "friend_order": order}, timeout=20)
+            if r.status_code != 200:
+                raise RuntimeError(f"친구 목록 조회 실패: {r.status_code} {r.text}")
+            el = r.json().get("elements", [])
+            for e in el:
+                found.setdefault(e["uuid"], e)
+            if len(el) < 100:
+                break
+            offset += 100
+    return sorted(found.values(), key=lambda e: e.get("profile_nickname") or "")
 
 
 def feed_template(title: str, desc: str, image_url: str, link_url: str,
