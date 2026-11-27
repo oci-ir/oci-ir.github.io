@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>공시 보기</title>
+<style>
+:root{--bg:#fff;--ink:#191919;--ink2:#555}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--ink:#efefef;--ink2:#aaa}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:520px;margin:0 auto;padding:48px 16px;font-size:18px;font-weight:600}
+a{color:#2f6fdb}
+</style>
+</head>
+<body>
+<main>
+  <p>DART 공시 원문으로 이동 중…</p>
+  <p><a id="go" href="https://dart.fss.or.kr/">이동하지 않으면 여기를 누르세요</a></p>
+</main>
+<script>
+  // 카톡 링크는 등록된 도메인만 허용 → 이 페이지를 거쳐 DART 원문으로 이동
+  var r = new URLSearchParams(location.search).get("r") || "";
+  if (/^\d{14}$/.test(r)) {
+    var url = "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=" + r;
+    document.getElementById("go").href = url;
+    location.replace(url);
+  }
+</script>
+</body>
+</html>
