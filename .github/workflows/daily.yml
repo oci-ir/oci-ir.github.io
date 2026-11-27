@@ -1,0 +1,96 @@
+name: OCI 수급 리포트
+
+on:
+  schedule:
+    # 15:25 KST 시작 → 15:40까지 대기 후 조회 (GitHub 지연 대비 일찍 깨움)
+    - cron: "25 6 * * 1-5"
+    # 백업 실행: 첫 실행이 누락되면 15:50 KST에 다시 시도 (이미 보냈으면 건너뜀)
+    - cron: "50 6 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "기준일 YYYYMMDD (비우면 오늘)"
+        required: false
+        default: ""
+      test:
+        description: "테스트 (나에게만 발송)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 한글 폰트 설치
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum
+          rm -rf ~/.cache/matplotlib
+
+      - run: pip install -r requirements.txt
+
+      - name: 데이터 조회 · 이미지 생성
+        id: build
+        env:
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.date }}" ]; then ARGS="--date ${{ inputs.date }}"; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then ARGS="$ARGS --force"; fi
+          python src/main.py build $ARGS
+
+      - name: 이력 저장
+        if: steps.build.outcome == 'success'
+        run: |
+          git config user.name "report-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data docs
+          git diff --cached --quiet || (git commit -m "data: $(TZ=Asia/Seoul date +%Y-%m-%d) 수급" && git pull --rebase -q && git push)
+
+      - uses: actions/configure-pages@v5
+        if: steps.build.outputs.ready == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.build.outputs.ready == 'true'
+        with:
+          path: docs
+      - id: deploy
+        if: steps.build.outputs.ready == 'true'
+        uses: actions/deploy-pages@v4
+
+      - name: 카톡 발송
+        if: steps.build.outputs.ready == 'true'
+        env:
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
+          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+          KAKAO_RECEIVER_UUIDS: ${{ secrets.KAKAO_RECEIVER_UUIDS }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+        run: |
+          TEST=""
+          if [ "${{ inputs.test }}" = "true" ]; then TEST="--test"; fi
+          python src/main.py send --pages-url "${{ steps.deploy.outputs.page_url }}" $TEST
+
+      - name: 발송 기록 저장
+        if: always() && steps.build.outcome == 'success'
+        run: |
+          git add data
+          git diff --cached --quiet || (git commit -m "state: 발송 기록" && git pull --rebase && git push)

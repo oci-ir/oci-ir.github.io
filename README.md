@@ -1,0 +1,58 @@
+# OCI 수급 리포트 자동 발송
+
+평일 15:40(KST)에 OCI홀딩스(010060)·OCI(456040)의 투자자별 순매수(개인·외국인·기관·세부기관)를
+KRX 정보데이터시스템(data.krx.co.kr)에서 조회하고, 모바일용 카드 이미지(당일 표 + 20거래일 누적 흐름 + 한 줄 요약)를 만들어
+카카오톡으로 **나 + 팀원**에게 보냅니다. GitHub Actions에서 돌아가므로 PC를 켜둘 필요가 없습니다.
+
+```
+15:25 GitHub Actions 시작 → 15:40까지 대기 → KRX 로그인·조회 (당일 데이터 나올 때까지 2분 간격 재시도)
+→ data/history.csv 누적 → docs/img/ 이미지 생성 → GitHub Pages 배포 → 카톡 카드 발송
+※ 18:30까지 당일 데이터가 없으면 휴장일로 보고 건너뜀 / 15:50 백업 실행(중복 발송 방지)
+```
+
+## 1회 설정
+
+### ① KRX 정보데이터시스템 계정
+1. data.krx.co.kr → 회원가입 (**KRX 아이디/비밀번호로 가입**. 카카오·네이버 간편로그인 계정은 자동 로그인 불가)
+2. 내 PC에서 확인: `python scripts/krx_check.py`
+3. 이 계정은 자동화 전용으로 쓰는 것을 권장 (같은 계정으로 브라우저 로그인 중이면 중복 로그인으로 끊길 수 있음)
+
+### ② GitHub 저장소
+1. 이 폴더를 **Public** 저장소로 올림 (이미지 공개 주소가 필요해서 Public. 코드·시장 데이터만 올라가고 키는 시크릿에 저장)
+2. Settings → Pages → Source: **GitHub Actions**
+3. Settings → Secrets and variables → Actions 에 등록
+   - `KRX_ID`, `KRX_PW`
+   - `GH_PAT`: 카카오 토큰 자동 갱신용. github.com/settings/personal-access-tokens → Fine-grained →
+     이 저장소만 선택 → Repository permissions **Secrets: Read and write**
+
+### ③ 카카오 앱 (developers.kakao.com)
+1. 내 애플리케이션 → 애플리케이션 추가
+2. 앱 설정 → 플랫폼 → **Web** 사이트 도메인: `https://<깃헙아이디>.github.io`
+3. 제품 설정 → 카카오 로그인 → 활성화 ON, Redirect URI: `https://<깃헙아이디>.github.io/<저장소>/consent.html`
+4. 카카오 로그인 → 동의항목: **카카오톡 메시지 전송**, **카카오 서비스 내 친구목록** 을 선택 동의로 설정
+5. 앱 설정 → 팀 관리 → **받을 팀원을 팀원으로 초대** (비즈앱이 아니면 팀원에게만 친구 메시지 발송 가능)
+6. 내 PC에서:
+   ```
+   python -m pip install -r requirements.txt
+   python scripts/kakao_setup.py invite   # 출력된 링크를 팀원에게 전달 → 팀원이 카톡 로그인·동의
+   python scripts/kakao_setup.py login    # 내 계정 동의 → 받을 팀원 선택 → GitHub 시크릿 자동 저장
+   ```
+   (팀원은 실장님과 **카톡 친구**여야 목록에 나옵니다. 팀원이 늦게 동의했으면 login을 다시 실행)
+
+### ④ 테스트
+Actions → "OCI 수급 리포트" → Run workflow (test 체크 = 나에게만) → 카톡 확인.
+지난 날짜도 `date`에 넣어 재현 가능.
+
+## 운영
+- 받는 사람 추가/변경: 팀 관리에서 초대 → invite 링크 동의 → `kakao_setup.py login` 재실행
+- 종목 추가: `src/config.py`의 `STOCKS`
+- 이력: `data/history.csv` (일자·종목별 투자자 순매수 수량/금액(억원))
+- 지난 리포트 페이지: `https://<깃헙아이디>.github.io/<저장소>/`
+- 레이아웃 미리보기(가짜 데이터): `python scripts/sample_render.py`
+
+## 참고
+- 세부기관 구분(KRX 기준): 금융투자·투신·사모·연기금·보험·은행·기타금융 (합계=기관계), 기타법인 별도, 외국인=외국인+기타외국인
+- KRX 당일 투자자별 데이터가 15:40에 나오지 않으면 나올 때까지 2분 간격으로 기다렸다 발송합니다.
+- GitHub 예약 실행은 수 분 늦을 수 있어 15:25에 시작해 15:40까지 대기합니다.
+- 카카오 리프레시 토큰(유효 2개월)은 갱신될 때마다 `GH_PAT`로 시크릿을 자동 교체합니다.
+- GitHub은 저장소 활동이 60일 없으면 예약 실행을 멈추는데, 매일 이력이 커밋되므로 해당 없음.

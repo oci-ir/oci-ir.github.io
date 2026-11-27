@@ -1,0 +1,218 @@
+"""모바일용 수급 이미지 렌더링 (큰 글씨).
+
+- render_card : 카톡 카드용 3:4 표 이미지 (헤더 + 한 줄 요약 + 투자자별 표)
+- render_chart: 보기 화면용 20거래일 누적 순매수 차트
+"""
+import glob
+import textwrap
+from datetime import datetime
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.font_manager import FontProperties  # noqa: E402
+from matplotlib.patches import FancyBboxPatch  # noqa: E402
+
+from config import IMG_H, IMG_W, INVESTORS, MAIN_GROUPS, WINDOW  # noqa: E402
+
+# 굵은 글씨가 확실히 나오도록 폰트 파일을 직접 지정 (리눅스: 나눔고딕, 윈도우: 맑은 고딕)
+_CANDIDATES = [
+    ("/usr/share/fonts/truetype/nanum/NanumGothic.ttf", "/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf"),
+    ("C:/Windows/Fonts/malgun.ttf", "C:/Windows/Fonts/malgunbd.ttf"),
+]
+_REG = _BOLD = None
+for reg, bold in _CANDIDATES:
+    if glob.glob(reg):
+        _REG, _BOLD = FontProperties(fname=reg), FontProperties(fname=bold if glob.glob(bold) else reg)
+        break
+if _REG is None:
+    _REG = _BOLD = FontProperties()
+plt.rcParams["axes.unicode_minus"] = False
+
+INK = "#191919"
+INK2 = "#3f3f3f"
+INK3 = "#666666"
+RULE = "#e3e6ea"
+RULE2 = "#c9ced4"
+PANEL = "#f2f4f7"
+UP = "#d9363e"     # 국내 관례: 상승/순매수 빨강
+DOWN = "#2f6fdb"   # 하락/순매도 파랑
+SERIES = {"개인": "#257de0", "외국인": "#f47230", "기관계": "#00b894"}
+WEEK = "월화수목금토일"
+DPI = 200          # 2배 해상도로 저장 → 확대해도 선명
+
+
+def _sgn_color(v):
+    return UP if v > 0 else DOWN if v < 0 else INK2
+
+
+def _fmt_int(v):
+    return f"{v:+,.0f}" if v else "0"
+
+
+def _fmt_eok(v):
+    return f"{v:+,.1f}" if abs(v) >= 0.05 else "0.0"
+
+
+def _wrap(text, width):
+    """' · ' 구분 단위로 줄바꿈(단위가 너무 길면 글자 단위로)."""
+    lines, cur = [], ""
+    for part in text.split(" · "):
+        cand = f"{cur} · {part}" if cur else part
+        if len(cand) <= width:
+            cur = cand
+        else:
+            if cur:
+                lines.append(cur)
+            cur = part
+    if cur:
+        lines.append(cur)
+    out = []
+    for ln in lines:
+        out.extend(textwrap.wrap(ln, width) or [ln])
+    return out
+
+
+def _canvas(w, h):
+    fig = plt.figure(figsize=(w / 100, h / 100), dpi=100)
+    fig.patch.set_facecolor("white")
+
+    def T(x, y, s, size=30, color=INK, bold=False, ha="left", va="center"):
+        # size ≈ 글자 높이(px, 1배 기준)
+        fig.text(x / w, 1 - y / h, s, fontsize=size * 0.72, color=color,
+                 fontproperties=_BOLD, ha=ha, va=va)
+
+    def hline(y, x0=50, x1=w - 50, color=RULE, lw=1.4):
+        fig.add_artist(plt.Line2D([x0 / w, x1 / w], [1 - y / h] * 2, color=color, lw=lw,
+                                  transform=fig.transFigure))
+
+    return fig, T, hline
+
+
+def _header(T, stock, t, w):
+    d = datetime.strptime(t["date"], "%Y%m%d")
+    T(50, 70, stock["name"], 58, bold=True)
+    T(50, 140, f"{d:%Y.%m.%d} ({WEEK[d.weekday()]}) 장마감", 32, INK2)
+    T(w - 50, 70, f"{t['close']:,.0f}원", 58, bold=True, ha="right")
+    arrow = "▲" if t["chg"] > 0 else "▼" if t["chg"] < 0 else "-"
+    T(w - 50, 140, f"{arrow} {abs(t['chg']):,.0f} ({t['chg_rate']:+.2f}%)", 34,
+      _sgn_color(t["chg"]), bold=True, ha="right")
+
+
+def render_card(stock: dict, df, summary: str, out_path):
+    """df: 해당 종목 날짜 오름차순 이력(마지막 행이 기준일)."""
+    t = df.iloc[-1]
+    win = df.tail(WINDOW)
+    W, H = IMG_W, IMG_H
+    fig, T, hline = _canvas(W, H)
+    _header(T, stock, t, W)
+
+    # ── 한 줄 요약 (큰 글씨, 최대 2줄)
+    lines = _wrap(summary, 24)[:2]
+    top = 185
+    box_h = 70 + 52 * len(lines)
+    fig.add_artist(FancyBboxPatch(
+        (50 / W, 1 - (top + box_h) / H), (W - 100) / W, box_h / H,
+        boxstyle="round,pad=0,rounding_size=0.012", transform=fig.transFigure,
+        facecolor=PANEL, edgecolor="none"))
+    T(80, top + 36, "오늘의 수급", 26, INK2, bold=True)
+    for i, ln in enumerate(lines):
+        T(80, top + 86 + 52 * i, ln, 37, INK, bold=True)
+
+    # ── 표: 투자자 | 당일(주) | 금액(억) | N일 누적(주)
+    y0 = top + box_h + 48
+    cols = [(590, "당일(주)"), (790, "금액(억)"), (W - 50, f"{len(win)}일 누적")]
+    T(50, y0, "투자자", 27, INK3)
+    for x, hd in cols:
+        T(x, y0, hd, 27, INK3, ha="right")
+    hline(y0 + 28, color=RULE2, lw=2)
+
+    rows = len(INVESTORS)
+    rh = min(78, (H - 70 - (y0 + 30)) / rows)
+    y = y0 + 30 + rh / 2
+    for name, _, sub in INVESTORS:
+        q = t[f"{name}_qty"]
+        a = t[f"{name}_amt"]
+        c20 = win[f"{name}_qty"].sum()
+        main = name in MAIN_GROUPS
+        size = 41 if main else 36
+        if sub:
+            T(78, y, "· " + name, size, INK2)
+        else:
+            T(50, y, name, size, INK, bold=main)
+        T(590, y, _fmt_int(q), size, _sgn_color(q), bold=main, ha="right")
+        T(790, y, _fmt_eok(a), size - 3, _sgn_color(a if abs(a) >= 0.05 else 0), ha="right")
+        T(W - 50, y, _fmt_int(c20), size - 5, _sgn_color(c20), ha="right")
+        hline(y + rh / 2, color=RULE2 if name in ("기관계", "사모펀드") else RULE)
+        y += rh
+
+    T(50, H - 30, "자료: 한국거래소(KRX) · 순매수 수량 기준", 24, INK3)
+    fig.savefig(out_path, dpi=DPI, facecolor="white")
+    plt.close(fig)
+
+
+def render_chart(stock: dict, df, out_path):
+    win = df.tail(WINDOW)
+    W, H = 1080, 1000
+    fig, T, _ = _canvas(W, H)
+    T(50, 60, f"{stock['name']} · 최근 {len(win)}거래일 누적 순매수", 40, bold=True)
+    T(50, 118, "단위: 만주 (0보다 위 = 그동안 산 쪽)", 28, INK2)
+
+    top, bottom = 170, H - 90
+    ax = fig.add_axes([130 / W, 1 - bottom / H, 650 / W, (bottom - top) / H])
+    xs = list(range(len(win)))
+    ends = []
+    for n in MAIN_GROUPS:
+        cum = win[f"{n}_qty"].cumsum() / 1e4
+        ax.plot(xs, cum, color=SERIES[n], lw=4.5, solid_capstyle="round")
+        ax.plot(xs[-1], cum.iloc[-1], "o", ms=14, color=SERIES[n], mec="white", mew=3)
+        ends.append([cum.iloc[-1], n])
+    ax.axhline(0, color="#a9afb7", lw=2, zorder=0)
+    ax.grid(axis="y", color=RULE, lw=1.4)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    ax.tick_params(colors=INK2, length=0, pad=10)
+    for lab in ax.get_xticklabels() + ax.get_yticklabels():
+        lab.set_fontproperties(_BOLD)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    step = max(1, len(xs) // 3)
+    ticks = sorted(set(xs[::step]) | {xs[-1]})
+    if len(ticks) > 1 and ticks[-1] - ticks[-2] < step / 2:
+        ticks.pop(-2)
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([f"{win['date'].iloc[i][4:6]}/{win['date'].iloc[i][6:]}" for i in ticks])
+    for lab in ax.get_xticklabels() + ax.get_yticklabels():
+        lab.set_fontproperties(_BOLD)
+        lab.set_fontsize(22)
+    ax.set_xlim(-0.4, max(xs[-1], 1) + 0.4)
+    ax.margins(y=0.15)
+
+    lo, hi = ax.get_ylim()
+    gap = (hi - lo) * 62 / (bottom - top)  # 라벨 최소 간격 62px
+    ends.sort()
+    for i in range(1, len(ends)):
+        if ends[i][0] - ends[i - 1][0] < gap:
+            ends[i][0] = ends[i - 1][0] + gap
+    for v, n in ends:
+        real = win[f"{n}_qty"].sum() / 1e4
+        ax.annotate("●", xy=(1.0, v), xycoords=("axes fraction", "data"), xytext=(14, 0),
+                    textcoords="offset points", va="center", fontsize=20, color=SERIES[n],
+                    annotation_clip=False, fontproperties=_BOLD)
+        ax.annotate(n, xy=(1.0, v), xycoords=("axes fraction", "data"), xytext=(38, 9),
+                    textcoords="offset points", va="center", fontsize=22, color=INK,
+                    annotation_clip=False, fontproperties=_BOLD)
+        ax.annotate(f"{real:+,.1f}", xy=(1.0, v), xycoords=("axes fraction", "data"),
+                    xytext=(38, -13), textcoords="offset points", va="center", fontsize=21,
+                    color=_sgn_color(real), annotation_clip=False, fontproperties=_BOLD)
+
+    fig.savefig(out_path, dpi=DPI, facecolor="white")
+    plt.close(fig)
+
+
+def render(stock: dict, df, summary: str, out_path):
+    """카드(out_path)와 차트(out_path의 _chart.png)를 함께 생성."""
+    from pathlib import Path
+    out_path = Path(out_path)
+    render_card(stock, df, summary, out_path)
+    render_chart(stock, df, out_path.with_name(out_path.stem + "_chart.png"))
