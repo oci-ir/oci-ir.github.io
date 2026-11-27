@@ -38,7 +38,7 @@ def friends(access: str) -> list[dict]:
     out, offset = [], 0
     while True:
         r = requests.get(f"{API}/v1/api/talk/friends", headers=_h(access),
-                         params={"offset": offset, "limit": 100}, timeout=20)
+                         params={"offset": offset, "limit": 100, "friend_order": "nickname"}, timeout=20)
         if r.status_code != 200:
             raise RuntimeError(f"친구 목록 조회 실패: {r.status_code} {r.text}")
         el = r.json().get("elements", [])
