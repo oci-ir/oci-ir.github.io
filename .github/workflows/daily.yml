@@ -2,10 +2,10 @@ name: OCI 수급 리포트
 
 on:
   schedule:
-    # GitHub 예약은 자주 누락되므로 12:52~20:52 KST 사이 15분마다 깨운다.
-    # 15:40 전에 깬 실행은 15:40까지 대기 후 조회, 이미 보낸 날은 즉시 종료.
-    - cron: "52 3 * * 1-5"                # 12:52 KST
-    - cron: "7,22,37,52 4-11 * * 1-5"     # 13:07~20:52 KST
+    # GitHub 예약은 통째로 누락되기도 하므로 15:40~20:50 KST 사이 10분마다 깨운다.
+    # 이미 보낸 날은 즉시 종료 (중복 발송 없음).
+    - cron: "40,50 6 * * 1-5"      # 15:40, 15:50 KST
+    - cron: "*/10 7-11 * * 1-5"    # 16:00~20:50 KST
   workflow_dispatch:
     inputs:
       date:
@@ -29,7 +29,7 @@ concurrency:
 jobs:
   report:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 200
     environment:
       name: github-pages
     steps:
