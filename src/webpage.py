@@ -100,7 +100,7 @@ def build():
             "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=6,user-scalable=yes'>"
             f"<meta name='robots' content='noindex'><title>OCI 수급 {_label(d)}</title>"
             f"<style>{STYLE}{VIEWER_STYLE}</style></head><body><main>"
-            f"<h1>OCI 수급 리포트</h1><p class='sub'>{_label(d)} 장마감 · 이미지를 누르면 확대 (두 손가락으로도 확대 가능)</p>"
+            f"<h1>OCI 수급 리포트</h1><p class='sub'>{_label(d)} 장마감</p>"
             f"{imgs}<p class='sub'><a href='../'>지난 리포트 보기</a></p></main>{VIEWER_JS}</body></html>",
             encoding="utf-8")
 
