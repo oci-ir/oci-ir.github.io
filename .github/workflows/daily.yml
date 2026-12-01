@@ -6,6 +6,9 @@ on:
     # 이미 보낸 날은 즉시 종료 (중복 발송 없음).
     - cron: "40-59/5 6 * * 1-5"    # 15:40~15:55 KST
     - cron: "*/5 7-11 * * 1-5"     # 16:00~20:55 KST
+  # 외부 알람(cron-job.org)이 깨우는 입구. 예약 실행과 똑같이 동작 (보낸 날은 즉시 종료).
+  repository_dispatch:
+    types: [daily]
   workflow_dispatch:
     inputs:
       date:

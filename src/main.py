@@ -72,14 +72,13 @@ def cmd_build(args):
         print(f"{date}는 이미 처리됨({st}).")
         return gh_output(ready="false")
 
+    # 예약이 늦거나 일찍 깨운 경우 잠들어 기다리지 않고 바로 끝낸다 (다음 예약이 다시 깨움).
+    if not args.date and not args.force and now < at(*READY_AT):
+        print("15:40 이전이라 건너뜁니다.")
+        return gh_output(ready="false")
+
     krx = KRX(os.environ["KRX_ID"], os.environ["KRX_PW"])
     start = (datetime.strptime(date, "%Y%m%d") - timedelta(days=45)).strftime("%Y%m%d")
-
-    if not args.date:
-        wait = (at(*READY_AT) - datetime.now(KST)).total_seconds()
-        if wait > 0:
-            print(f"{wait / 60:.1f}분 대기 (15:40까지)")
-            time.sleep(wait)
 
     while True:
         raw = {s["code"]: krx.daily(s["isin"], start, date) for s in STOCKS}
