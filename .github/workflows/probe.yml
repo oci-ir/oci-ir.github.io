@@ -1,0 +1,24 @@
+name: OCI 1회 조회
+
+on:
+  workflow_dispatch:
+    inputs:
+      end:
+        description: "기준일 YYYYMMDD"
+        default: "20261202"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - env:
+          KRX_ID: ${{ secrets.KRX_ID }}
+          KRX_PW: ${{ secrets.KRX_PW }}
+          END: ${{ inputs.end }}
+        run: python scripts/oci_probe.py
