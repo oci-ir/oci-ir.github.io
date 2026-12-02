@@ -1,0 +1,26 @@
+<!doctype html><html lang='ko'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=6,user-scalable=yes'><meta name='robots' content='noindex'><title>OCI 수급 2026.12.02 (수)</title><style>
+:root{--bg:#ffffff;--ink:#191919;--ink2:#666;--rule:#e6e8eb;--panel:#f4f6f9}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--ink:#efefef;--ink2:#9c9c9c;--rule:#2a2a2a;--panel:#1f1f1f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
+font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:20px;margin:4px 0 2px}p.sub{color:var(--ink2);margin:0 0 16px;font-size:14px}
+img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--rule);margin:0 0 14px;background:#fff}
+h2{font-size:16px;margin:28px 0 8px}
+ul{list-style:none;padding:0;margin:0}li{border-top:1px solid var(--rule);padding:12px 2px;display:flex;justify-content:space-between;gap:8px}
+a{color:inherit}li a{color:var(--ink2);font-size:14px}
+
+section{margin:0 0 22px}h2{margin:18px 0 8px}
+.zoom{margin:0 0 12px;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:12px;border:1px solid var(--rule);background:#fff}
+.zoom img{border:0;border-radius:0;margin:0;cursor:zoom-in}
+.zoom.on img{width:220%;max-width:none;cursor:zoom-out}
+</style></head><body><main><h1>OCI 수급 리포트</h1><p class='sub'>2026.12.02 (수) 장마감</p><section id='s010060'><h2>OCI홀딩스</h2><div class='zoom'><img src='../img/20261202_010060.png' alt='OCI홀딩스 20261202 투자자별 순매수'></div><div class='zoom'><img src='../img/20261202_010060_chart.png' alt='OCI홀딩스 20거래일 누적 순매수 차트'></div></section><section id='s456040'><h2>OCI</h2><div class='zoom'><img src='../img/20261202_456040.png' alt='OCI 20261202 투자자별 순매수'></div><div class='zoom'><img src='../img/20261202_456040_chart.png' alt='OCI 20거래일 누적 순매수 차트'></div></section><p class='sub'><a href='../'>지난 리포트 보기</a></p></main><script>
+document.querySelectorAll('.zoom').forEach(function(z){
+  z.addEventListener('click',function(e){
+    var r=z.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+    var on=z.classList.toggle('on');
+    if(on){z.style.height=r.height+'px';z.scrollLeft=fx*z.scrollWidth-r.width/2;z.scrollTop=fy*z.scrollHeight-r.height/2;}
+    else{z.style.height='';}
+  });
+});
+</script></body></html>
