@@ -31,7 +31,7 @@ PENDING = ROOT / "data" / "pending.json"
 
 READY_AT = (15, 40)     # 이 시각부터 조회
 DEADLINE = (18, 30)     # 이때까지 당일 데이터가 없으면 휴장일로 간주 (KRX 반영 지연 대비)
-POLL_SEC = 120
+POLL_SEC = 20       # 당일 데이터가 아직 없으면 이 간격으로 재조회
 
 
 def load_state() -> dict:
