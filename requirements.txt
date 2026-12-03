@@ -1,5 +1,4 @@
 requests>=2.31
 pandas>=2.2
 matplotlib>=3.8
-pynacl>=1.5
 pillow>=10
