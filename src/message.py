@@ -95,3 +95,9 @@ def make_html(date: str, items: list[dict]) -> str:
     return (f"<p>{HELLO}<br>{d.month}월 {d.day}일({WEEK[d.weekday()]}) OCI Group 수급 동향 공유드립니다. (투자자별 순매수 수량, 주)</p>"
             f"<table style='border-collapse:collapse;font-size:13px'>{''.join(rows)}</table>"
             f"<p>{BYE.replace(chr(10), '<br>')}</p>")
+
+
+def make_short(date: str) -> str:
+    """현재 쓰는 멘트: 인사 + 날짜 한 줄 (2026-12-03 사용자 지정). 표 멘트는 make_html에 남겨 둠."""
+    d = datetime.strptime(date, "%Y%m%d")
+    return f"<p>{HELLO}<br>{d.month}월 {d.day}일({WEEK[d.weekday()]}) OCI Group 수급 동향 공유드립니다.</p>"

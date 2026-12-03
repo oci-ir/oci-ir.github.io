@@ -121,7 +121,7 @@ def cmd_build(args):
     for s in STOCKS:   # 종목별 한 장 (블록 + 주석·자료)
         render.render_stock_image(date, s, img_dir, img_dir / f"{date}_{s['code']}_board.png")
     webpage.MSG.mkdir(parents=True, exist_ok=True)
-    (webpage.MSG / f"{date}.html").write_text(message.make_html(date, items), encoding="utf-8")
+    (webpage.MSG / f"{date}.html").write_text(message.make_short(date), encoding="utf-8")
     webpage.build()
     if not args.date:          # 오늘 처리 완료 → 남은 예약 실행은 바로 끝남
         st["last_sent"] = date
