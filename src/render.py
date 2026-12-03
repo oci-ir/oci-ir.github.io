@@ -1,6 +1,6 @@
 """모바일용 수급 이미지 렌더링 (큰 글씨).
 
-- render_card : 종목별 3:4 표 이미지 (헤더 + 투자자별 표)
+- render_card : 종목별 3:4 표 이미지 (헤더 + 한 줄 요약 + 투자자별 표)
 - render_chart: 보기 화면용 20거래일 누적 순매수 차트
 """
 import glob
@@ -109,7 +109,18 @@ def render_card(stock: dict, df, summary: str, out_path):
     _header(T, stock, t, W)
 
     # ── 표: 투자자 | 당일(주) | 금액(억) | N일 누적(주)
-    y0 = 235
+    # ── 한 줄 요약 (큰 글씨, 최대 2줄)
+    lines = _wrap(summary, 24)[:2]
+    top = 185
+    box_h = 40 + 52 * len(lines)
+    fig.add_artist(FancyBboxPatch(
+        (50 / W, 1 - (top + box_h) / H), (W - 100) / W, box_h / H,
+        boxstyle="round,pad=0,rounding_size=0.012", transform=fig.transFigure,
+        facecolor=PANEL, edgecolor="none"))
+    for i, ln in enumerate(lines):
+        T(80, top + 46 + 52 * i, ln, 37, INK, bold=True)
+
+    y0 = top + box_h + 48
     cols = [(590, "당일(주)"), (790, "금액(억)"), (W - 50, f"{len(win)}일 누적")]
     T(50, y0, "투자자", 27, INK3)
     for x, hd in cols:

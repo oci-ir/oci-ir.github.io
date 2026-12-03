@@ -72,6 +72,13 @@ document.querySelectorAll('.zoom').forEach(function(z){
 </script>"""
 
 
+def _v(name: str) -> str:
+    """이미지 내용이 바뀌면 주소도 바뀌게 (브라우저가 예전 이미지를 보여주지 않도록)."""
+    import hashlib
+    f = IMG / name
+    return hashlib.md5(f.read_bytes()).hexdigest()[:8] if f.exists() else "0"
+
+
 def _label(d: str) -> str:
     dt = datetime.strptime(d, "%Y%m%d")
     return f"{dt:%Y.%m.%d} ({WEEK[dt.weekday()]})"
@@ -98,12 +105,12 @@ def build():
         d0 = dates[0]
         body.append(f"<h1>OCI Group 수급 리포트</h1><p class='sub'>{_label(d0)} 장마감 · 투자자별 순매수</p>")
         if (IMG / f"{d0}_board.png").exists():
-            body.append(_board(f"img/{d0}_board.png?v={d0}", d0))
+            body.append(_board(f"img/{d0}_board.png?v={_v(f'{d0}_board.png')}", d0))
             body.append(f"<p class='sub'><a href='r/{d0}.html'>종목별로 크게 보기</a></p>")
         else:
             for s in STOCKS:
                 if s["code"] in by_date[d0]:
-                    body.append(f"<a href='r/{d0}.html#s{s['code']}'><img src='img/{by_date[d0][s['code']]}' alt='{s['name']} {d0} 투자자별 순매수'></a>")
+                    body.append(f"<a href='r/{d0}.html#s{s['code']}'><img src='img/{by_date[d0][s['code']]}?v={_v(by_date[d0][s['code']])}' alt='{s['name']} {d0} 투자자별 순매수'></a>")
         if len(dates) > 1:
             body.append("<h2>지난 리포트</h2><ul>")
             for d in dates[1:]:
@@ -121,11 +128,11 @@ def build():
         if old.stem not in by_date:
             old.unlink()
     for d in dates:
-        board = _board(f"../img/{d}_board.png?v={d}", d) if (IMG / f"{d}_board.png").exists() else ""
+        board = _board(f"../img/{d}_board.png?v={_v(f'{d}_board.png')}", d) if (IMG / f"{d}_board.png").exists() else ""
         imgs = board + "".join(
             f"<section id='s{c}'><h2>{names.get(c, c)}</h2>"
-            f"<div class='zoom'><img src='../img/{by_date[d][c]}' alt='{names.get(c, c)} {d} 투자자별 순매수'></div>"
-            + (f"<div class='zoom'><img src='../img/{d}_{c}_chart.png' alt='{names.get(c, c)} 20거래일 누적 순매수 차트'></div>"
+            f"<div class='zoom'><img src='../img/{by_date[d][c]}?v={_v(by_date[d][c])}' alt='{names.get(c, c)} {d} 투자자별 순매수'></div>"
+            + (f"<div class='zoom'><img src='../img/{d}_{c}_chart.png?v={_v(f'{d}_{c}_chart.png')}' alt='{names.get(c, c)} 20거래일 누적 순매수 차트'></div>"
                if (IMG / f"{d}_{c}_chart.png").exists() else "")
             + "</section>"
             for c in [s["code"] for s in STOCKS] if c in by_date[d])
