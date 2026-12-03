@@ -219,6 +219,94 @@ def render(stock: dict, df, summary: str, out_path):
     render_chart(stock, df, out_path.with_name(out_path.stem + "_chart.png"))
 
 
+# ── 공매도·대차 추이 차트 (위: 잔고 비율 선, 아래: 공매도 거래 비중 막대)
+LEND_C, BAL_C, SHORT_C, SHORT_LAST = "#7b5cd6", "#e0682b", "#8a94a3", "#3f4a5a"
+
+
+def _md(d):
+    return f"{int(d[4:6])}/{int(d[6:])}"
+
+
+def render_short(stock: dict, rows: list, out_path):
+    """rows: shortsell.fetch() 결과."""
+    W, H = 1080, 1060
+    fig, T, _ = _canvas(W, H)
+    T(50, 60, f"{stock['name']} · 공매도 · 대차 추이", 40, bold=True)
+    T(50, 118, "단위: %", 28, INK2)
+    xs = list(range(len(rows)))
+    a1 = fig.add_axes([130 / W, 1 - 580 / H, 650 / W, 370 / H])
+    a2 = fig.add_axes([130 / W, 1 - 875 / H, 650 / W, 215 / H], sharex=a1)
+
+    ends = []
+    for key, color, label in (("lend", LEND_C, "대차잔고"), ("bal", BAL_C, "공매도잔고")):
+        pts = [(i, r[key]) for i, r in enumerate(rows) if r[key] is not None]
+        if not pts:
+            continue
+        a1.plot([q[0] for q in pts], [q[1] for q in pts], color=color, lw=4.5, solid_capstyle="round")
+        a1.plot(*pts[-1], "o", ms=13, color=color, mec="white", mew=3)
+        ends.append([pts[-1][1], pts[-1][1], label, color])
+    top = max((e[0] for e in ends), default=1) * 1.35
+    a1.set_ylim(0, top)
+    ends.sort()
+    for i in range(1, len(ends)):  # 라벨 겹침 방지
+        if ends[i][1] - ends[i - 1][1] < top * 0.17:
+            ends[i][1] = ends[i - 1][1] + top * 0.17
+    for v, y, label, color in ends:
+        a1.annotate(label, xy=(1.0, y), xycoords=("axes fraction", "data"), xytext=(20, 10),
+                    textcoords="offset points", va="center", fontsize=21, color=INK,
+                    annotation_clip=False, fontproperties=_BOLD)
+        a1.annotate(f"{v:.2f}%", xy=(1.0, y), xycoords=("axes fraction", "data"), xytext=(20, -13),
+                    textcoords="offset points", va="center", fontsize=21, color=color,
+                    annotation_clip=False, fontproperties=_BOLD)
+    a1.text(0, 1.05, "잔고 비율 (상장주식수 대비)", transform=a1.transAxes, fontsize=19, color=INK2,
+            fontproperties=_BOLD)
+
+    sv = [r["short"] for r in rows]
+    have = [i for i, v in enumerate(sv) if v is not None]
+    if have:
+        last = have[-1]
+        a2.bar(have, [sv[i] for i in have], width=0.62,
+               color=[SHORT_LAST if i == last else SHORT_C for i in have])
+        vals = [sv[i] for i in have]
+        avg = sum(vals) / len(vals)
+        a2.set_ylim(0, max(vals) * 1.35 or 1)
+        a2.axhline(avg, color=SHORT_LAST, lw=2, ls=(0, (4, 3)))
+        for dy, txt, c in ((34, f"{_md(rows[last]['date'])} {sv[last]:.1f}%", INK),
+                           (-26, f"{len(vals)}일 평균 {avg:.1f}%", INK2)):
+            a2.annotate(txt, xy=(1.0, 0.5), xycoords="axes fraction", xytext=(20, dy),
+                        textcoords="offset points", va="center", fontsize=20, color=c,
+                        annotation_clip=False, fontproperties=_BOLD)
+    a2.text(0, 1.07, "공매도 거래 비중 (당일 거래량 대비)", transform=a2.transAxes, fontsize=19, color=INK2,
+            fontproperties=_BOLD)
+
+    for ax in (a1, a2):
+        ax.grid(axis="y", color=RULE, lw=1.4)
+        ax.set_axisbelow(True)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        ax.tick_params(colors=INK2, length=0, pad=10)
+        ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
+        ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(4))
+    plt.setp(a1.get_xticklabels(), visible=False)
+    step = max(1, len(xs) // 3)
+    ticks = sorted(set(xs[::step]) | {xs[-1]})
+    if len(ticks) > 1 and ticks[-1] - ticks[-2] < step / 2:
+        ticks.pop(-2)
+    a2.set_xticks(ticks)
+    a2.set_xticklabels([f"{rows[i]['date'][4:6]}/{rows[i]['date'][6:]}" for i in ticks])
+    for ax in (a1, a2):
+        for lab in ax.get_xticklabels() + ax.get_yticklabels():
+            lab.set_fontproperties(_BOLD)
+            lab.set_fontsize(21)
+    a1.set_xlim(-0.6, xs[-1] + 0.6)
+
+    T(50, H - 106, "주: 잔고 비율 = 잔고 주식수 ÷ 상장주식수 (공매도잔고는 T+2 공시)", 22, INK3)
+    T(50, H - 72, "    공매도 비중 = 공매도 거래량 ÷ 전체 거래량 (시간외 포함)", 22, INK3)
+    T(50, H - 38, "자료: 한국거래소(KRX), 금융투자협회(대차잔고)", 22, INK3)
+    fig.savefig(out_path, dpi=DPI, facecolor="white")
+    plt.close(fig)
+
+
 # ── 팀즈 공유용 한 장 이미지: 제목 + [종목별 카드 위, 차트 아래]를 나란히
 BOARD_SCALE = 0.5   # 원본(2배 해상도)을 절반으로 → 가로 약 2200px
 BOARD_BG = (238, 241, 245)
@@ -265,6 +353,8 @@ def render_board(date: str, stocks: list, img_dir, out_path):
         col = [load(f"{date}_{s['code']}.png", squeeze=True)]
         if (img_dir / f"{date}_{s['code']}_chart.png").exists():
             col.append(load(f"{date}_{s['code']}_chart.png"))
+        if (img_dir / f"{date}_{s['code']}_short.png").exists():
+            col.append(load(f"{date}_{s['code']}_short.png"))
         cols.append(col)
 
     pad, head = 24, 120

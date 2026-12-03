@@ -14,12 +14,26 @@ main.wide{max-width:1120px}
 .copy{font:inherit;font-size:15px;font-weight:600;padding:10px 18px;border-radius:10px;border:0;
 background:#2f6fdb;color:#fff;cursor:pointer}.copy:active{transform:translateY(1px)}
 .copy.ok{background:#00a37a}.msg{color:var(--ink2);font-size:13px}
+.step{font-weight:700;font-size:15px}
+textarea.ment{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.6;padding:12px 14px;
+border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);resize:vertical;margin:0 0 22px}
 
 section{margin:0 0 22px}h2{margin:18px 0 8px}
 .zoom{margin:0 0 12px;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:12px;border:1px solid var(--rule);background:#fff}
 .zoom img{border:0;border-radius:0;margin:0;cursor:zoom-in}
 .zoom.on img{width:220%;max-width:none;cursor:zoom-out}
-</style></head><body><main><h1>OCI Group 수급 리포트</h1><p class='sub'>2026.12.02 (수) 장마감</p><div class='bar'><button class='copy' data-src='../img/20261202_board.png?v=2702d48b' data-name='OCI_Group_수급_20261202.png'>이미지 복사</button><span class='msg'>팀즈 대화창에 Ctrl+V로 붙여넣기</span></div><img src='../img/20261202_board.png?v=2702d48b' alt='OCI홀딩스·OCI 20261202 수급 리포트'><section id='s010060'><h2>OCI홀딩스</h2><div class='zoom'><img src='../img/20261202_010060.png?v=b5a5abe5' alt='OCI홀딩스 20261202 투자자별 순매수'></div><div class='zoom'><img src='../img/20261202_010060_chart.png?v=363ee635' alt='OCI홀딩스 20거래일 누적 순매수 차트'></div></section><section id='s456040'><h2>OCI</h2><div class='zoom'><img src='../img/20261202_456040.png?v=5f897fe4' alt='OCI 20261202 투자자별 순매수'></div><div class='zoom'><img src='../img/20261202_456040_chart.png?v=29db8e61' alt='OCI 20거래일 누적 순매수 차트'></div></section><p class='sub'><a href='../'>지난 리포트 보기</a></p></main><script>
+</style></head><body><main><h1>OCI Group 수급 리포트</h1><p class='sub'>2026.12.02 (수) 장마감</p><div class='bar'><span class='step'>① 멘트</span><button class='copy copy-text' data-target='m20261202'>멘트 복사</button><span class='msg'>고쳐서 복사해도 됩니다</span></div><textarea class='ment' id='m20261202' rows='13' spellcheck='false'>안녕하세요. IR팀입니다.
+12월 2일(수) OCI Group 수급 동향 공유드립니다.
+
+■ OCI홀딩스 197,200원 (▲1.86%)
+ - 기관 +3.9만주 순매수(사모펀드 주도) · 개인 매도 · 연기금등 6일 연속 순매수
+ - 공매도 비중 2.4% (20일 평균 7.9%) · 대차잔고 9.65%
+■ OCI 53,200원 (▼0.19%)
+ - 개인 +8.3만주 순매수 · 외국인 3일 연속 순매도
+ - 공매도 비중 4.3% (20일 평균 10.9%) · 대차잔고 8.52%
+
+세부 사항은 이미지 참고 부탁드립니다.
+감사합니다.</textarea><div class='bar'><span class='step'>② 이미지</span><button class='copy' data-src='../img/20261202_board.png?v=fbe82406' data-name='OCI_Group_수급_20261202.png'>이미지 복사</button><span class='msg'>팀즈 대화창에 Ctrl+V로 붙여넣기</span></div><img src='../img/20261202_board.png?v=fbe82406' alt='OCI홀딩스·OCI 20261202 수급 리포트'><section id='s010060'><h2>OCI홀딩스</h2><div class='zoom'><img src='../img/20261202_010060.png?v=c3a2670a' alt='OCI홀딩스 20261202 투자자별 순매수'></div><div class='zoom'><img src='../img/20261202_010060_chart.png?v=2570d8fc' alt='OCI홀딩스 20거래일 누적 순매수 차트'></div><div class='zoom'><img src='../img/20261202_010060_short.png?v=a3e2a83e' alt='OCI홀딩스 공매도·대차 추이'></div></section><section id='s456040'><h2>OCI</h2><div class='zoom'><img src='../img/20261202_456040.png?v=32aae14b' alt='OCI 20261202 투자자별 순매수'></div><div class='zoom'><img src='../img/20261202_456040_chart.png?v=43f04aef' alt='OCI 20거래일 누적 순매수 차트'></div><div class='zoom'><img src='../img/20261202_456040_short.png?v=8c8eb8ac' alt='OCI 공매도·대차 추이'></div></section><p class='sub'><a href='../'>지난 리포트 보기</a></p></main><script>
 document.querySelectorAll('.zoom').forEach(function(z){
   z.addEventListener('click',function(e){
     var r=z.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
@@ -29,7 +43,17 @@ document.querySelectorAll('.zoom').forEach(function(z){
   });
 });
 </script><script>
-document.querySelectorAll('.copy').forEach(function(b){
+document.querySelectorAll('.copy-text').forEach(function(b){
+  var label=b.textContent, ta=document.getElementById(b.dataset.target);
+  function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
+  b.addEventListener('click',function(){
+    var fallback=function(){ta.select();document.execCommand('copy');done('복사됨 · 팀즈에서 Ctrl+V');};
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(function(){done('복사됨 · 팀즈에서 Ctrl+V');},fallback);
+    }else{fallback();}
+  });
+});
+document.querySelectorAll('.copy[data-src]').forEach(function(b){
   var label=b.textContent, src=b.dataset.src, name=b.dataset.name;
   function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
   function download(){var a=document.createElement('a');a.href=src;a.download=name;document.body.appendChild(a);a.click();a.remove();done('다운로드됨');}

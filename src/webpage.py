@@ -11,6 +11,7 @@ from config import KST, STOCKS
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 IMG = DOCS / "img"
+MSG = DOCS / "msg"
 KEEP_DAYS = 120
 WEEK = "월화수목금토일"
 
@@ -30,10 +31,23 @@ main.wide{max-width:1120px}
 .copy{font:inherit;font-size:15px;font-weight:600;padding:10px 18px;border-radius:10px;border:0;
 background:#2f6fdb;color:#fff;cursor:pointer}.copy:active{transform:translateY(1px)}
 .copy.ok{background:#00a37a}.msg{color:var(--ink2);font-size:13px}
+.step{font-weight:700;font-size:15px}
+textarea.ment{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.6;padding:12px 14px;
+border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);resize:vertical;margin:0 0 22px}
 """
 
 COPY_JS = """<script>
-document.querySelectorAll('.copy').forEach(function(b){
+document.querySelectorAll('.copy-text').forEach(function(b){
+  var label=b.textContent, ta=document.getElementById(b.dataset.target);
+  function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
+  b.addEventListener('click',function(){
+    var fallback=function(){ta.select();document.execCommand('copy');done('복사됨 · 팀즈에서 Ctrl+V');};
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(function(){done('복사됨 · 팀즈에서 Ctrl+V');},fallback);
+    }else{fallback();}
+  });
+});
+document.querySelectorAll('.copy[data-src]').forEach(function(b){
   var label=b.textContent, src=b.dataset.src, name=b.dataset.name;
   function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
   function download(){var a=document.createElement('a');a.href=src;a.download=name;document.body.appendChild(a);a.click();a.remove();done('다운로드됨');}
@@ -48,8 +62,21 @@ document.querySelectorAll('.copy').forEach(function(b){
 </script>"""
 
 
+def _ment(d: str) -> str:
+    f = MSG / f"{d}.txt"
+    if not f.exists():
+        return ""
+    import html
+    text = f.read_text(encoding="utf-8")
+    rows = text.count("\n") + 2
+    return (f"<div class='bar'><span class='step'>① 멘트</span><button class='copy copy-text' data-target='m{d}'>멘트 복사</button>"
+            "<span class='msg'>고쳐서 복사해도 됩니다</span></div>"
+            f"<textarea class='ment' id='m{d}' rows='{rows}' spellcheck='false'>{html.escape(text)}</textarea>")
+
+
 def _board(src: str, d: str) -> str:
-    return (f"<div class='bar'><button class='copy' data-src='{src}' data-name='OCI_Group_수급_{d}.png'>이미지 복사</button>"
+    step = "<span class='step'>② 이미지</span>" if (MSG / f"{d}.txt").exists() else ""
+    return (_ment(d) + f"<div class='bar'>{step}<button class='copy' data-src='{src}' data-name='OCI_Group_수급_{d}.png'>이미지 복사</button>"
             "<span class='msg'>팀즈 대화창에 Ctrl+V로 붙여넣기</span></div>"
             f"<img src='{src}' alt='OCI홀딩스·OCI {d} 수급 리포트'>")
 
@@ -89,7 +116,7 @@ def build():
     cutoff = (datetime.now(KST) - timedelta(days=KEEP_DAYS)).strftime("%Y%m%d")
     by_date = defaultdict(dict)
     for p in IMG.glob("*.png"):
-        m = re.match(r"(\d{8})_(\d{6}|board)(_chart)?\.png$", p.name)
+        m = re.match(r"(\d{8})_(\d{6}|board)(_chart|_short)?\.png$", p.name)
         if not m:
             continue
         if m.group(1) < cutoff:
@@ -98,6 +125,9 @@ def build():
         if not m.group(3) and m.group(2) != "board":
             by_date[m.group(1)][m.group(2)] = p.name
     dates = sorted(by_date, reverse=True)
+    for f in MSG.glob("*.txt"):
+        if f.stem < cutoff:
+            f.unlink()
     names = {s["code"]: s["name"] for s in STOCKS}
 
     body = []
@@ -134,6 +164,8 @@ def build():
             f"<div class='zoom'><img src='../img/{by_date[d][c]}?v={_v(by_date[d][c])}' alt='{names.get(c, c)} {d} 투자자별 순매수'></div>"
             + (f"<div class='zoom'><img src='../img/{d}_{c}_chart.png?v={_v(f'{d}_{c}_chart.png')}' alt='{names.get(c, c)} 20거래일 누적 순매수 차트'></div>"
                if (IMG / f"{d}_{c}_chart.png").exists() else "")
+            + (f"<div class='zoom'><img src='../img/{d}_{c}_short.png?v={_v(f'{d}_{c}_short.png')}' alt='{names.get(c, c)} 공매도·대차 추이'></div>"
+               if (IMG / f"{d}_{c}_short.png").exists() else "")
             + "</section>"
             for c in [s["code"] for s in STOCKS] if c in by_date[d])
         (rdir / f"{d}.html").write_text(

@@ -2,7 +2,8 @@
 
   python src/main.py build [--date YYYYMMDD] [--force]
       장 마감 후 데이터 조회 → 이력 누적 → 이미지·페이지 생성
-      → docs/img/{날짜}_board.png : 두 종목 카드·차트를 한 장으로 (팀즈 공유용, 페이지에서 복사)
+      → docs/img/{날짜}_board.png : 두 종목 카드·누적 차트·공매도/대차 차트를 한 장으로 (팀즈 공유용)
+      → docs/msg/{날짜}.txt       : 팀즈 멘트 (페이지에서 [멘트 복사])
 """
 import argparse
 import json
@@ -15,7 +16,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import history  # noqa: E402
+import message  # noqa: E402
 import render  # noqa: E402
+import shortsell  # noqa: E402
 import summary  # noqa: E402
 import webpage  # noqa: E402
 from config import INVESTORS, KST, STOCKS  # noqa: E402
@@ -93,13 +96,26 @@ def cmd_build(args):
 
     img_dir = webpage.IMG
     img_dir.mkdir(parents=True, exist_ok=True)
+    items = []
     for s in STOCKS:
         sdf = df[(df["code"] == s["code"]) & (df["date"] <= date)].sort_values("date").reset_index(drop=True)
         line = summary.make(sdf)
         fname = f"{date}_{s['code']}.png"
         render.render(s, sdf, line, img_dir / fname)
         print(f"{s['name']}: {line}")
+        try:  # 공매도·대차는 실패해도 수급 리포트는 그대로 나간다
+            rows = shortsell.fetch(krx, s, start, date)
+            render.render_short(s, rows, img_dir / f"{date}_{s['code']}_short.png")
+            print(f"{s['name']} 공매도·대차: {message.short_line(rows, date)}")
+        except Exception as e:
+            print(f"[경고] {s['name']} 공매도·대차 차트 생략: {e.__class__.__name__}: {e}")
+            rows = None
+        t = sdf.iloc[-1]
+        items.append({"name": s["name"], "close": float(t["close"]), "chg_rate": float(t["chg_rate"]),
+                      "summary": line, "short_rows": rows})
     render.render_board(date, STOCKS, img_dir, img_dir / f"{date}_board.png")
+    webpage.MSG.mkdir(parents=True, exist_ok=True)
+    (webpage.MSG / f"{date}.txt").write_text(message.make(date, items), encoding="utf-8")
     webpage.build()
     if not args.date:          # 오늘 처리 완료 → 남은 예약 실행은 바로 끝남
         st["last_sent"] = date

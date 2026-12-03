@@ -14,6 +14,9 @@ main.wide{max-width:1120px}
 .copy{font:inherit;font-size:15px;font-weight:600;padding:10px 18px;border-radius:10px;border:0;
 background:#2f6fdb;color:#fff;cursor:pointer}.copy:active{transform:translateY(1px)}
 .copy.ok{background:#00a37a}.msg{color:var(--ink2);font-size:13px}
+.step{font-weight:700;font-size:15px}
+textarea.ment{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.6;padding:12px 14px;
+border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);resize:vertical;margin:0 0 22px}
 
 section{margin:0 0 22px}h2{margin:18px 0 8px}
 .zoom{margin:0 0 12px;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:12px;border:1px solid var(--rule);background:#fff}
@@ -29,7 +32,17 @@ document.querySelectorAll('.zoom').forEach(function(z){
   });
 });
 </script><script>
-document.querySelectorAll('.copy').forEach(function(b){
+document.querySelectorAll('.copy-text').forEach(function(b){
+  var label=b.textContent, ta=document.getElementById(b.dataset.target);
+  function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
+  b.addEventListener('click',function(){
+    var fallback=function(){ta.select();document.execCommand('copy');done('복사됨 · 팀즈에서 Ctrl+V');};
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(function(){done('복사됨 · 팀즈에서 Ctrl+V');},fallback);
+    }else{fallback();}
+  });
+});
+document.querySelectorAll('.copy[data-src]').forEach(function(b){
   var label=b.textContent, src=b.dataset.src, name=b.dataset.name;
   function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
   function download(){var a=document.createElement('a');a.href=src;a.download=name;document.body.appendChild(a);a.click();a.remove();done('다운로드됨');}
