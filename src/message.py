@@ -48,6 +48,19 @@ def _c(v):
     return RED if v > 0 else BLUE if v < 0 else GRAY
 
 
+FIG, PUNC = " ", " "   # 숫자 폭 공백, 쉼표·마침표 폭 공백
+
+
+def _shape(text: str):
+    """(숫자·부호 자리 수, 쉼표·마침표 수) — 칸 폭 비교용."""
+    return (sum(ch not in ",." for ch in text), sum(ch in ",." for ch in text))
+
+
+def _pad(text: str, width) -> str:
+    n, p = _shape(text)
+    return FIG * (width[0] - n) + PUNC * (width[1] - p) + text
+
+
 def make_html(date: str, items: list[dict]) -> str:
     """세로 표: 행 = 항목, 열 = 종목. 팀즈는 style을 대부분 버리므로 굵게는 <b>, 정렬은 align 속성으로도 지정."""
     d = datetime.strptime(date, "%Y%m%d")
@@ -56,8 +69,9 @@ def make_html(date: str, items: list[dict]) -> str:
     tl = "border:1px solid #c9ced4;padding:3px 10px;text-align:left;white-space:nowrap"
     last = [it["df"].iloc[-1] for it in items]
 
-    def val(text, color=None, bold=False):
-        t = f"<font color='{color}'>{text}</font>" if color else text
+    def val(text, color=None, bold=False, width=None):
+        t = _pad(text, width) if width else text
+        t = f"<font color='{color}'>{t}</font>" if color else t
         t = f"<b>{t}</b>" if bold else t
         return f"<td align='right' style='{td}'>{t}</td>"
 
@@ -66,14 +80,18 @@ def make_html(date: str, items: list[dict]) -> str:
 
     rows = ["<tr>" + f"<th align='center' style='{th}'><b>구분</b></th>"
             + "".join(f"<th align='center' style='{th}'><b>{it['name']}</b></th>" for it in items) + "</tr>"]
-    rows.append(row("종가(원)", [val(f"{t['close']:,.0f}") for t in last]))
-    rows.append(row("전일비", [val(f"{t['chg_rate']:+.2f}%", _c(t["chg_rate"])) for t in last]))
-    rows.append(row("거래량(주)", [val(f"{t['volume']:,.0f}") for t in last]))
-    for c in TABLE_COLS:
+    # 팀즈는 정렬 속성도 버림 → 열마다 가장 긴 값에 맞춰 앞을 숫자 폭 공백으로 채워 오른쪽 정렬처럼 보이게
+    texts = [[f"{t['close']:,.0f}", f"{t['chg_rate']:+.2f}%", f"{t['volume']:,.0f}"]
+             + [f"{t[f'{c}_qty']:+,.0f}" if t[f"{c}_qty"] else "0" for c in TABLE_COLS] for t in last]
+    widths = [max(_shape(x) for x in col) for col in texts]
+    rows.append(row("종가(원)", [val(texts[i][0], width=widths[i]) for i in range(len(last))]))
+    rows.append(row("전일비", [val(texts[i][1], _c(t["chg_rate"]), width=widths[i]) for i, t in enumerate(last)]))
+    rows.append(row("거래량(주)", [val(texts[i][2], width=widths[i]) for i in range(len(last))]))
+    for k, c in enumerate(TABLE_COLS):
         main = c in ("개인", "외국인", "기관계")
-        name = c if main or c == "기타법인" else f"· {c}"
-        rows.append(row(name, [val(f"{t[f'{c}_qty']:+,.0f}" if t[f"{c}_qty"] else "0",
-                                   _c(t[f"{c}_qty"]) if t[f"{c}_qty"] else None, main) for t in last]))
+        name = c if main or c == "기타법인" else "&nbsp;&nbsp;&nbsp;&nbsp;· " + c
+        rows.append(row(name, [val(texts[i][3 + k], _c(t[f"{c}_qty"]) if t[f"{c}_qty"] else None, main, widths[i])
+                               for i, t in enumerate(last)]))
     return (f"<p>{HELLO}<br>{d.month}월 {d.day}일({WEEK[d.weekday()]}) OCI Group 수급 동향 공유드립니다. (투자자별 순매수 수량, 주)</p>"
             f"<table style='border-collapse:collapse;font-size:13px'>{''.join(rows)}</table>"
             f"<p>{BYE.replace(chr(10), '<br>')}</p>")
