@@ -27,7 +27,8 @@ from krx import KRX  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "data" / "state.json"
 
-READY_AT = (15, 40)     # 이 시각부터 조회
+READY_AT = (15, 41)     # 이 시각부터 조회
+WAIT_MAX_SEC = 120      # 15:40 외부 알람처럼 이만큼 안쪽으로 일찍 깨면 READY_AT까지 기다림
 DEADLINE = (18, 30)     # 이때까지 당일 데이터가 없으면 휴장일로 간주 (KRX 반영 지연 대비)
 SHOW_SHORT = False  # 공매도 추이 차트 (2026-12-03 사용자 요청으로 잠시 뺌, True면 다시 생성)
 POLL_SEC = 20       # 당일 데이터가 아직 없으면 이 간격으로 재조회
@@ -71,10 +72,14 @@ def cmd_build(args):
         print(f"{date}는 이미 처리됨({st}).")
         return gh_output(ready="false")
 
-    # 예약이 늦거나 일찍 깨운 경우 잠들어 기다리지 않고 바로 끝낸다 (다음 예약이 다시 깨움).
-    if not args.date and not args.force and now < at(*READY_AT):
-        print("15:40 이전이라 건너뜁니다.")
-        return gh_output(ready="false")
+    # 너무 일찍 깨면 바로 끝낸다 (다음 알람이 다시 깨움). 직전(15:40 알람)이면 15:41까지만 기다린다.
+    early = (at(*READY_AT) - now).total_seconds()
+    if not args.date and not args.force and early > 0:
+        if early > WAIT_MAX_SEC:
+            print("15:41 이전이라 건너뜁니다.")
+            return gh_output(ready="false")
+        print(f"15:41까지 {early:.0f}초 대기", flush=True)
+        time.sleep(early)
 
     krx = KRX(os.environ["KRX_ID"], os.environ["KRX_PW"])
     start = (datetime.strptime(date, "%Y%m%d") - timedelta(days=45)).strftime("%Y%m%d")
