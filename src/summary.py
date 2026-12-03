@@ -28,43 +28,55 @@ def streak(series: pd.Series) -> int:
 
 
 def make(df: pd.DataFrame) -> str:
-    """요약(외국인·기관 중심, 개인 언급 없음). df: 한 종목의 날짜 오름차순 이력.
+    """요약(외국인·기관 중심, 개인 언급 없음). 줄바꿈(
+)으로 구분된 최대 3줄.
 
-    1) 외국인·기관 중 당일 움직임(절대값)이 큰 쪽부터: 순매수/순매도, 기관은 세부 주도 주체, 3일+ 연속이면 표시
-    2) 남은 한 주체도 의미 있게 움직였으면 덧붙임
-    3) 연기금등 3일+ 연속 매매
+    - 외국인·기관 중 당일 움직임이 큰 쪽부터 한 줄씩 (3일+ 연속이면 표시)
+    - 기관 줄 바로 아래 └ 줄: 세부 주도 주체(절반 이상), 연기금등 3일+ 연속 매매
     """
     t = df.iloc[-1]
-    parts, used = [], set()
+    lines = []
 
-    def desc(col, label):
+    def word(q):
+        return "순매수" if q > 0 else "순매도"
+
+    def actor(col, label):
         q = t[f"{col}_qty"]
-        word = "순매수" if q > 0 else "순매도"
-        txt = f"{label} {fmt_shares(q)} {word}"
         st = streak(df[f"{col}_qty"])
-        extra = []
-        if col == "기관계":
-            sign = 1 if q > 0 else -1
-            lead = max(SUB_INST, key=lambda n: t[f"{n}_qty"] * sign)
-            if t[f"{lead}_qty"] * sign >= abs(q) * 0.5:
-                extra.append(f"{lead} 주도")
-                used.add(lead)
-        if abs(st) >= 3:
-            extra.append(f"{abs(st)}일 연속")
-        return txt + (f"({', '.join(extra)})" if extra else "")
+        return f"{label} {fmt_shares(q)} {word(q)}" + (f"({abs(st)}일 연속)" if abs(st) >= 3 else "")
+
+    def inst_detail():
+        q = t["기관계_qty"]
+        sign = 1 if q > 0 else -1
+        out = []
+        lead = max(SUB_INST, key=lambda n: t[f"{n}_qty"] * sign)
+        pst = streak(df["연기금등_qty"])
+        if abs(q) >= 1000 and t[f"{lead}_qty"] * sign >= abs(q) * 0.5:
+            txt = f"{lead} {fmt_shares(t[f'{lead}_qty'])} 주도"
+            if lead == "연기금등" and abs(pst) >= 3:
+                txt += f"({abs(pst)}일 연속)"
+                pst = 0
+            out.append(txt)
+        if abs(pst) >= 3:
+            out.append(f"연기금등 {abs(pst)}일 연속 {word(pst)}")
+        return ", ".join(out)
 
     order = sorted([("외국인", "외국인"), ("기관계", "기관")], key=lambda x: -abs(t[f"{x[0]}_qty"]))
+    inst_shown = False
     for i, (col, label) in enumerate(order):
-        q = t[f"{col}_qty"]
-        if abs(q) < (1000 if i == 0 else 5000):
+        if abs(t[f"{col}_qty"]) < (1000 if i == 0 else 5000):
             continue
-        parts.append(desc(col, label))
-
-    st = streak(df["연기금등_qty"])
-    if abs(st) >= 3 and "연기금등" not in used:
-        parts.append(f"연기금등 {abs(st)}일 연속 순{'매수' if st > 0 else '매도'}")
-
-    return " · ".join(parts[:3]) if parts else "외국인·기관 수급 변화 미미"
+        lines.append(actor(col, label))
+        if col == "기관계":
+            inst_shown = True
+            det = inst_detail()
+            if det:
+                lines.append(f"└ {det}")
+    if not inst_shown:
+        pst = streak(df["연기금등_qty"])
+        if abs(pst) >= 3:
+            lines.append(f"연기금등 {abs(pst)}일 연속 {word(pst)}")
+    return "\n".join(lines[:3]) if lines else "외국인·기관 수급 변화 미미"
 
 
 # ── 팀즈 멘트용: 수급 한 줄 / 특이점

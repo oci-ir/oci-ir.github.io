@@ -110,7 +110,7 @@ def render_card(stock: dict, df, summary: str, out_path):
 
     # ── 표: 투자자 | 당일(주) | 금액(억) | N일 누적(주)
     # ── 한 줄 요약 (큰 글씨, 최대 2줄)
-    lines = _wrap(summary, 24)[:2]
+    lines = _wrap(summary.replace("\n└ ", " · ").replace("\n", " · "), 24)[:2]
     top = 185
     box_h = 40 + 52 * len(lines)
     fig.add_artist(FancyBboxPatch(
@@ -502,7 +502,7 @@ def render_block(stock: dict, df, summary: str, out_path):
     T(740, 58, f"{t['close']:,.0f}원", 54, bold=True, ha="right")
     arrow = "▲" if t["chg"] > 0 else "▼" if t["chg"] < 0 else "-"
     T(740, 118, f"{arrow} {abs(t['chg']):,.0f} ({t['chg_rate']:+.2f}%)", 30, _sgn_color(t["chg"]), bold=True, ha="right")
-    lines = _wrap(summary, 32)[:3]
+    lines = [ln for raw in summary.split("\n") for ln in _wrap(raw, 34)][:3]
     fs, gap = (33, 44) if len(lines) <= 2 else (28, 34)
     fig.add_artist(FancyBboxPatch((800 / W, 1 - 142 / H), (W - 840) / W, 116 / H,
                                   boxstyle="round,pad=0,rounding_size=0.008", transform=fig.transFigure,
