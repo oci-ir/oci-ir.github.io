@@ -34,11 +34,6 @@ def make(date: str, items: list[dict]) -> str:
         r = it["chg_rate"]
         arrow = "▲" if r > 0 else "▼" if r < 0 else "-"
         lines.append(f"■ {it['name']} {it['close']:,.0f}원 ({arrow}{abs(r):.2f}%)")
-        lines.append(f" - 수급: {summary.flows(it['df'])}")
-        lines.append(f" - 특이점: {summary.remarks(it['df'])}")
-        if it.get("short_rows"):
-            sl = short_line(it["short_rows"], date)
-            if sl:
-                lines.append(f" - 공매도: {sl}")
+        lines.append(f" - {summary.flows(it['df'])}")
     lines += ["", BYE]
     return "\n".join(lines)
