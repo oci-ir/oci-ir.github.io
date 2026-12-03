@@ -534,7 +534,7 @@ def render_block(stock: dict, df, summary: str, out_path):
             T(40, y, name, size, INK, bold=main)
         T(390, y, _fmt_int(q), size, _sgn_color(q), bold=main, ha="right")
         b = a / 10   # 억원 → 십억원
-        T(560, y, f"{b:+,.2f}" if abs(b) >= 0.005 else "0.00", size - 3, _sgn_color(b if abs(b) >= 0.005 else 0), ha="right")
+        T(560, y, f"{b:+,.1f}" if abs(b) >= 0.05 else "0.0", size - 3, _sgn_color(b if abs(b) >= 0.05 else 0), ha="right")
         T(790, y, _fmt_int(c20), size - 4, _sgn_color(c20), ha="right")
         hline(y + rh / 2, 40, x1, RULE2 if name in ("기관계", "사모펀드") else RULE)
         y += rh
@@ -629,7 +629,7 @@ def render_stock_image(date: str, stock: dict, img_dir, out_path):
     from PIL import Image, ImageDraw, ImageFont
     im = Image.open(Path(img_dir) / f"{date}_{stock['code']}_block.png").convert("RGB")
     im = im.resize((round(im.width * BOARD_SCALE), round(im.height * BOARD_SCALE)), Image.LANCZOS)
-    foot = 112
+    foot = 62
     out = Image.new("RGB", (im.width, im.height + foot), "white")
     out.paste(im, (0, 0))
     dr = ImageDraw.Draw(out)
@@ -637,11 +637,5 @@ def render_stock_image(date: str, stock: dict, img_dir, out_path):
     reg = next((r for r, _ in _CANDIDATES if glob.glob(r)), None)
     fs = ImageFont.truetype(reg, 22) if reg else ImageFont.load_default()
     x, y = 20, im.height + 16
-    lab = "주석: "
-    lw = dr.textlength(lab, font=fs)
-    c = "#666666"
-    dr.text((x, y), lab, font=fs, fill=c)
-    dr.text((x + lw, y), "순매수 = 매수 - 매도 수량(주)", font=fs, fill=c)
-    dr.text((x + lw, y + 30), f"{WINDOW}일 누적 = 기준일 포함 최근 {WINDOW}거래일 합계", font=fs, fill=c)
-    dr.text((x, y + 60), "자료: 한국거래소(KRX)", font=fs, fill=c)
+    dr.text((x, y), "자료: 한국거래소(KRX)", font=fs, fill="#666666")
     out.save(out_path, optimize=True)
