@@ -1,0 +1,10 @@
+name: 접속 확인 (임시)
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in https://freesis.kofia.or.kr/ http://freesis.kofia.or.kr/ https://www.kofia.or.kr/ https://seibro.or.kr/ https://www.seibro.or.kr/ https://data.krx.co.kr/ https://m.stock.naver.com/ https://finance.naver.com/ ; do
+            printf "%s -> " "$u"; curl -s -o /dev/null -m 40 -w "%{http_code} %{time_total}s\n" "$u" || echo "fail"
+          done
