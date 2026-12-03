@@ -74,11 +74,10 @@ def _ment(d: str) -> str:
 
 def _boards(d: str, base: str) -> str:
     """① 멘트 + 종목별 한 장 이미지(②, ③ …)와 복사 버튼. base: 페이지에서 img 폴더까지 경로."""
-    imgs = [(label, f) for label, f in (("상세 이미지", f"{d}_board.png"),)
-            if (IMG / f).exists()]
-    if not imgs:
-        imgs = [(st["name"], f"{d}_{st['code']}_board.png") for st in STOCKS
-                if (IMG / f"{d}_{st['code']}_board.png").exists()]
+    imgs = [(st["name"], f"{d}_{st['code']}_board.png") for st in STOCKS
+            if (IMG / f"{d}_{st['code']}_board.png").exists()]
+    if not imgs and (IMG / f"{d}_board.png").exists():
+        imgs = [("상세 이미지", f"{d}_board.png")]
     if not imgs:
         return ""
     has_msg = (MSG / f"{d}.html").exists()

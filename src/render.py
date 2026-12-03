@@ -620,3 +620,27 @@ def render_board_blocks(date: str, stocks: list, img_dir, out_path):
     dr.text((pad + 6 + lw, y + 42), "기관계 = 금융투자·투자신탁·보험·은행·기타금융·연기금등·사모펀드 합계", font=fs, fill="#666666")
     dr.text((pad + 6, y + 76), "자료: 한국거래소(KRX)", font=fs, fill="#666666")
     board.save(out_path, optimize=True)
+
+
+def render_stock_image(date: str, stock: dict, img_dir, out_path):
+    """종목 한 장: 블록 + 아래 주석·자료 (팀즈에 종목별로 붙임)."""
+    from pathlib import Path
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.open(Path(img_dir) / f"{date}_{stock['code']}_block.png").convert("RGB")
+    im = im.resize((round(im.width * BOARD_SCALE), round(im.height * BOARD_SCALE)), Image.LANCZOS)
+    foot = 112
+    out = Image.new("RGB", (im.width, im.height + foot), "white")
+    out.paste(im, (0, 0))
+    dr = ImageDraw.Draw(out)
+    dr.line([(20, im.height + 4), (im.width - 20, im.height + 4)], fill=RULE, width=2)
+    reg = next((r for r, _ in _CANDIDATES if glob.glob(r)), None)
+    fs = ImageFont.truetype(reg, 22) if reg else ImageFont.load_default()
+    x, y = 20, im.height + 16
+    lab = "주석: "
+    lw = dr.textlength(lab, font=fs)
+    c = "#666666"
+    dr.text((x, y), lab, font=fs, fill=c)
+    dr.text((x + lw, y), f"순매수 = 매수 - 매도 수량(주), 금액은 억원 · {WINDOW}일 누적 = 기준일 포함 최근 {WINDOW}거래일 합계", font=fs, fill=c)
+    dr.text((x + lw, y + 30), "기관계 = 금융투자·투자신탁·보험·은행·기타금융·연기금등·사모펀드 합계", font=fs, fill=c)
+    dr.text((x, y + 60), "자료: 한국거래소(KRX)", font=fs, fill=c)
+    out.save(out_path, optimize=True)
