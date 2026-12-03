@@ -1,4 +1,4 @@
-name: OCI 수급 리포트
+name: OCI Group 수급 리포트
 
 on:
   schedule:

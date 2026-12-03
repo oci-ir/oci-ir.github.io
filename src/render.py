@@ -1,6 +1,6 @@
 """모바일용 수급 이미지 렌더링 (큰 글씨).
 
-- render_card : 카톡 카드용 3:4 표 이미지 (헤더 + 한 줄 요약 + 투자자별 표)
+- render_card : 종목별 3:4 표 이미지 (헤더 + 투자자별 표)
 - render_chart: 보기 화면용 20거래일 누적 순매수 차트
 """
 import glob
@@ -108,20 +108,8 @@ def render_card(stock: dict, df, summary: str, out_path):
     fig, T, hline = _canvas(W, H)
     _header(T, stock, t, W)
 
-    # ── 한 줄 요약 (큰 글씨, 최대 2줄)
-    lines = _wrap(summary, 24)[:2]
-    top = 185
-    box_h = 70 + 52 * len(lines)
-    fig.add_artist(FancyBboxPatch(
-        (50 / W, 1 - (top + box_h) / H), (W - 100) / W, box_h / H,
-        boxstyle="round,pad=0,rounding_size=0.012", transform=fig.transFigure,
-        facecolor=PANEL, edgecolor="none"))
-    T(80, top + 36, "오늘의 수급", 26, INK2, bold=True)
-    for i, ln in enumerate(lines):
-        T(80, top + 86 + 52 * i, ln, 37, INK, bold=True)
-
     # ── 표: 투자자 | 당일(주) | 금액(억) | N일 누적(주)
-    y0 = top + box_h + 48
+    y0 = 235
     cols = [(590, "당일(주)"), (790, "금액(억)"), (W - 50, f"{len(win)}일 누적")]
     T(50, y0, "투자자", 27, INK3)
     for x, hd in cols:
@@ -154,12 +142,14 @@ def render_card(stock: dict, df, summary: str, out_path):
 
 def render_chart(stock: dict, df, out_path):
     win = df.tail(WINDOW)
-    W, H = 1080, 1000
+    W, H = 1080, 1080
     fig, T, _ = _canvas(W, H)
     T(50, 60, f"{stock['name']} · 최근 {len(win)}거래일 누적 순매수", 40, bold=True)
-    T(50, 118, "단위: 만주 (0보다 위 = 그동안 산 쪽)", 28, INK2)
+    T(50, 118, "단위: 만주", 28, INK2)
+    T(50, H - 72, f"주: 기준일 포함 최근 {len(win)}거래일 일별 순매수 수량(매수-매도)의 누적 합계", 23, INK3)
+    T(50, H - 36, "자료: 한국거래소(KRX)", 23, INK3)
 
-    top, bottom = 170, H - 90
+    top, bottom = 170, H - 170
     ax = fig.add_axes([130 / W, 1 - bottom / H, 650 / W, (bottom - top) / H])
     xs = list(range(len(win)))
     ends = []
@@ -276,7 +266,7 @@ def render_board(date: str, stocks: list, img_dir, out_path):
     fb = ImageFont.truetype(bold if bold and glob.glob(bold) else reg, 46) if reg else ImageFont.load_default()
     fr = ImageFont.truetype(reg, 30) if reg else ImageFont.load_default()
     d = datetime.strptime(date, "%Y%m%d")
-    title = "OCI 수급 리포트"
+    title = "OCI Group 수급 리포트"
     dr.text((pad + 6, 34), title, font=fb, fill=INK)
     tx = pad + 6 + dr.textlength(title, font=fb) + 32
     dr.text((tx, 46), f"{d:%Y.%m.%d} ({WEEK[d.weekday()]}) 장마감 · 투자자별 순매수", font=fr, fill="#555555")

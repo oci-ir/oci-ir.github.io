@@ -1,4 +1,4 @@
-# OCI IR 알림
+# OCI Group 수급 리포트
 
 OCI홀딩스·OCI **수급 리포트** (`.github/workflows/daily.yml`): 평일 장 마감 후 투자자별 순매수 리포트를 웹페이지에 게시 → 담당자가 복사해 팀즈 공유.
 
@@ -31,7 +31,7 @@ GitHub Actions에서 돌아가므로 PC를 켜둘 필요가 없습니다.
    - `KRX_ID`, `KRX_PW`
 
 ### ③ 테스트
-Actions → "OCI 수급 리포트" → Run workflow → 페이지 확인.
+Actions → "OCI Group 수급 리포트" → Run workflow → 페이지 확인.
 지난 날짜도 `date`에 넣어 재현 가능.
 
 ## 운영

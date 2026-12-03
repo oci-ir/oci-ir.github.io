@@ -49,7 +49,7 @@ document.querySelectorAll('.copy').forEach(function(b){
 
 
 def _board(src: str, d: str) -> str:
-    return (f"<div class='bar'><button class='copy' data-src='{src}' data-name='OCI_수급_{d}.png'>이미지 복사</button>"
+    return (f"<div class='bar'><button class='copy' data-src='{src}' data-name='OCI_Group_수급_{d}.png'>이미지 복사</button>"
             "<span class='msg'>팀즈 대화창에 Ctrl+V로 붙여넣기</span></div>"
             f"<img src='{src}' alt='OCI홀딩스·OCI {d} 수급 리포트'>")
 
@@ -96,7 +96,7 @@ def build():
     body = []
     if dates:
         d0 = dates[0]
-        body.append(f"<h1>OCI 수급 리포트</h1><p class='sub'>{_label(d0)} 장마감 · 투자자별 순매수</p>")
+        body.append(f"<h1>OCI Group 수급 리포트</h1><p class='sub'>{_label(d0)} 장마감 · 투자자별 순매수</p>")
         if (IMG / f"{d0}_board.png").exists():
             body.append(_board(f"img/{d0}_board.png?v={d0}", d0))
             body.append(f"<p class='sub'><a href='r/{d0}.html'>종목별로 크게 보기</a></p>")
@@ -112,7 +112,7 @@ def build():
                 body.append(f"<li><span>{_label(d)}</span><span>{links}</span></li>")
             body.append("</ul>")
     else:
-        body.append("<h1>OCI 수급 리포트</h1><p class='sub'>아직 생성된 리포트가 없습니다.</p>")
+        body.append("<h1>OCI Group 수급 리포트</h1><p class='sub'>아직 생성된 리포트가 없습니다.</p>")
 
     # 날짜별 보기 화면 (한 장 이미지 + 종목별 크게 보기) — 핀치 확대 + 탭하면 2배 확대
     rdir = DOCS / "r"
@@ -132,15 +132,15 @@ def build():
         (rdir / f"{d}.html").write_text(
             "<!doctype html><html lang='ko'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=6,user-scalable=yes'>"
-            f"<meta name='robots' content='noindex'><title>OCI 수급 {_label(d)}</title>"
+            f"<meta name='robots' content='noindex'><title>OCI Group 수급 {_label(d)}</title>"
             f"<style>{STYLE}{VIEWER_STYLE}</style></head><body><main>"
-            f"<h1>OCI 수급 리포트</h1><p class='sub'>{_label(d)} 장마감</p>"
+            f"<h1>OCI Group 수급 리포트</h1><p class='sub'>{_label(d)} 장마감</p>"
             f"{imgs}<p class='sub'><a href='../'>지난 리포트 보기</a></p></main>{VIEWER_JS}{COPY_JS}</body></html>",
             encoding="utf-8")
 
     (DOCS / "index.html").write_text(
         "<!doctype html><html lang='ko'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=6,user-scalable=yes'>"
-        "<meta name='robots' content='noindex'><title>OCI 수급 리포트</title>"
+        "<meta name='robots' content='noindex'><title>OCI Group 수급 리포트</title>"
         f"<style>{STYLE}</style></head><body><main class='wide'>{''.join(body)}</main>{COPY_JS}</body></html>",
         encoding="utf-8")
