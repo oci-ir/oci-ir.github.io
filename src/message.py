@@ -49,24 +49,31 @@ def _c(v):
 
 
 def make_html(date: str, items: list[dict]) -> str:
-    """세로 표: 행 = 항목(종가·전일비·거래량·투자자), 열 = 종목 → 팀즈에서 가로 스크롤 없음."""
+    """세로 표: 행 = 항목, 열 = 종목. 팀즈는 style을 대부분 버리므로 굵게는 <b>, 정렬은 align 속성으로도 지정."""
     d = datetime.strptime(date, "%Y%m%d")
-    th = "border:1px solid #c9ced4;background:#f2f4f7;padding:3px 10px;text-align:center;font-weight:bold"
+    th = "border:1px solid #c9ced4;background:#f2f4f7;padding:3px 10px;text-align:center"
     td = "border:1px solid #c9ced4;padding:3px 10px;text-align:right;white-space:nowrap"
     tl = "border:1px solid #c9ced4;padding:3px 10px;text-align:left;white-space:nowrap"
     last = [it["df"].iloc[-1] for it in items]
-    rows = ["<tr><th style='" + th + "'>구분</th>" + "".join(f"<th style='{th}'>{it['name']}</th>" for it in items) + "</tr>"]
-    rows.append(f"<tr><td style='{tl}'>종가(원)</td>" + "".join(f"<td style='{td}'>{t['close']:,.0f}</td>" for t in last) + "</tr>")
-    rows.append(f"<tr><td style='{tl}'>전일비</td>" + "".join(
-        f"<td style='{td};color:{_c(t['chg_rate'])}'>{t['chg_rate']:+.2f}%</td>" for t in last) + "</tr>")
-    rows.append(f"<tr><td style='{tl}'>거래량(주)</td>" + "".join(f"<td style='{td}'>{t['volume']:,.0f}</td>" for t in last) + "</tr>")
+
+    def val(text, color=None, bold=False):
+        t = f"<font color='{color}'>{text}</font>" if color else text
+        t = f"<b>{t}</b>" if bold else t
+        return f"<td align='right' style='{td}'>{t}</td>"
+
+    def row(label, cells):
+        return f"<tr><td align='left' style='{tl}'><b>{label}</b></td>{''.join(cells)}</tr>"
+
+    rows = ["<tr>" + f"<th align='center' style='{th}'><b>구분</b></th>"
+            + "".join(f"<th align='center' style='{th}'><b>{it['name']}</b></th>" for it in items) + "</tr>"]
+    rows.append(row("종가(원)", [val(f"{t['close']:,.0f}") for t in last]))
+    rows.append(row("전일비", [val(f"{t['chg_rate']:+.2f}%", _c(t["chg_rate"])) for t in last]))
+    rows.append(row("거래량(주)", [val(f"{t['volume']:,.0f}") for t in last]))
     for c in TABLE_COLS:
         main = c in ("개인", "외국인", "기관계")
         name = c if main or c == "기타법인" else f"· {c}"
-        b = ";font-weight:bold" if main else ""
-        cells = "".join(f"<td style='{td};color:{_c(t[f'{c}_qty'])}{b}'>{t[f'{c}_qty']:+,.0f}</td>" if t[f"{c}_qty"]
-                        else f"<td style='{td}'>0</td>" for t in last)
-        rows.append(f"<tr><td style='{tl}{b}'>{name}</td>{cells}</tr>")
+        rows.append(row(name, [val(f"{t[f'{c}_qty']:+,.0f}" if t[f"{c}_qty"] else "0",
+                                   _c(t[f"{c}_qty"]) if t[f"{c}_qty"] else None, main) for t in last]))
     return (f"<p>{HELLO}<br>{d.month}월 {d.day}일({WEEK[d.weekday()]}) OCI Group 수급 동향 공유드립니다. (투자자별 순매수 수량, 주)</p>"
             f"<table style='border-collapse:collapse;font-size:13px'>{''.join(rows)}</table>"
             f"<p>{BYE.replace(chr(10), '<br>')}</p>")
