@@ -1,4 +1,7 @@
-"""GitHub Pages용 모바일 페이지 생성 (카톡 카드의 '크게 보기' 대상)."""
+"""GitHub Pages 리포트 페이지 생성.
+
+첫 화면 맨 위에 두 종목 한 장 이미지(팀즈 공유용)와 [이미지 복사] 버튼.
+"""
 import re
 from collections import defaultdict
 from datetime import datetime, timedelta
@@ -22,7 +25,33 @@ img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var
 h2{font-size:16px;margin:28px 0 8px}
 ul{list-style:none;padding:0;margin:0}li{border-top:1px solid var(--rule);padding:12px 2px;display:flex;justify-content:space-between;gap:8px}
 a{color:inherit}li a{color:var(--ink2);font-size:14px}
+main.wide{max-width:1120px}
+.bar{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.copy{font:inherit;font-size:15px;font-weight:600;padding:10px 18px;border-radius:10px;border:0;
+background:#2f6fdb;color:#fff;cursor:pointer}.copy:active{transform:translateY(1px)}
+.copy.ok{background:#00a37a}.msg{color:var(--ink2);font-size:13px}
 """
+
+COPY_JS = """<script>
+document.querySelectorAll('.copy').forEach(function(b){
+  var label=b.textContent, src=b.dataset.src, name=b.dataset.name;
+  function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
+  function download(){var a=document.createElement('a');a.href=src;a.download=name;document.body.appendChild(a);a.click();a.remove();done('다운로드됨');}
+  b.addEventListener('click',function(){
+    if(!(navigator.clipboard&&window.ClipboardItem)){return download();}
+    var blob=fetch(src,{cache:'no-store'}).then(function(r){return r.blob();});
+    navigator.clipboard.write([new ClipboardItem({'image/png':blob})])
+      .then(function(){done('복사됨 · 팀즈에서 Ctrl+V');})
+      .catch(download);
+  });
+});
+</script>"""
+
+
+def _board(src: str, d: str) -> str:
+    return (f"<div class='bar'><button class='copy' data-src='{src}' data-name='OCI_수급_{d}.png'>이미지 복사</button>"
+            "<span class='msg'>팀즈 대화창에 Ctrl+V로 붙여넣기</span></div>"
+            f"<img src='{src}' alt='OCI홀딩스·OCI {d} 수급 리포트'>")
 
 
 VIEWER_STYLE = """
@@ -53,13 +82,13 @@ def build():
     cutoff = (datetime.now(KST) - timedelta(days=KEEP_DAYS)).strftime("%Y%m%d")
     by_date = defaultdict(dict)
     for p in IMG.glob("*.png"):
-        m = re.match(r"(\d{8})_(\d{6})(_chart)?\.png$", p.name)
+        m = re.match(r"(\d{8})_(\d{6}|board)(_chart)?\.png$", p.name)
         if not m:
             continue
         if m.group(1) < cutoff:
             p.unlink()
             continue
-        if not m.group(3):
+        if not m.group(3) and m.group(2) != "board":
             by_date[m.group(1)][m.group(2)] = p.name
     dates = sorted(by_date, reverse=True)
     names = {s["code"]: s["name"] for s in STOCKS}
@@ -68,9 +97,13 @@ def build():
     if dates:
         d0 = dates[0]
         body.append(f"<h1>OCI 수급 리포트</h1><p class='sub'>{_label(d0)} 장마감 · 투자자별 순매수</p>")
-        for s in STOCKS:
-            if s["code"] in by_date[d0]:
-                body.append(f"<a href='r/{d0}.html#s{s['code']}'><img src='img/{by_date[d0][s['code']]}' alt='{s['name']} {d0} 투자자별 순매수'></a>")
+        if (IMG / f"{d0}_board.png").exists():
+            body.append(_board(f"img/{d0}_board.png?v={d0}", d0))
+            body.append(f"<p class='sub'><a href='r/{d0}.html'>종목별로 크게 보기</a></p>")
+        else:
+            for s in STOCKS:
+                if s["code"] in by_date[d0]:
+                    body.append(f"<a href='r/{d0}.html#s{s['code']}'><img src='img/{by_date[d0][s['code']]}' alt='{s['name']} {d0} 투자자별 순매수'></a>")
         if len(dates) > 1:
             body.append("<h2>지난 리포트</h2><ul>")
             for d in dates[1:]:
@@ -81,14 +114,15 @@ def build():
     else:
         body.append("<h1>OCI 수급 리포트</h1><p class='sub'>아직 생성된 리포트가 없습니다.</p>")
 
-    # 날짜별 보기 화면 (카톡 카드 '크게 보기' 대상) — 핀치 확대 + 탭하면 2배 확대
+    # 날짜별 보기 화면 (한 장 이미지 + 종목별 크게 보기) — 핀치 확대 + 탭하면 2배 확대
     rdir = DOCS / "r"
     rdir.mkdir(exist_ok=True)
     for old in rdir.glob("*.html"):
         if old.stem not in by_date:
             old.unlink()
     for d in dates:
-        imgs = "".join(
+        board = _board(f"../img/{d}_board.png?v={d}", d) if (IMG / f"{d}_board.png").exists() else ""
+        imgs = board + "".join(
             f"<section id='s{c}'><h2>{names.get(c, c)}</h2>"
             f"<div class='zoom'><img src='../img/{by_date[d][c]}' alt='{names.get(c, c)} {d} 투자자별 순매수'></div>"
             + (f"<div class='zoom'><img src='../img/{d}_{c}_chart.png' alt='{names.get(c, c)} 20거래일 누적 순매수 차트'></div>"
@@ -101,12 +135,12 @@ def build():
             f"<meta name='robots' content='noindex'><title>OCI 수급 {_label(d)}</title>"
             f"<style>{STYLE}{VIEWER_STYLE}</style></head><body><main>"
             f"<h1>OCI 수급 리포트</h1><p class='sub'>{_label(d)} 장마감</p>"
-            f"{imgs}<p class='sub'><a href='../'>지난 리포트 보기</a></p></main>{VIEWER_JS}</body></html>",
+            f"{imgs}<p class='sub'><a href='../'>지난 리포트 보기</a></p></main>{VIEWER_JS}{COPY_JS}</body></html>",
             encoding="utf-8")
 
     (DOCS / "index.html").write_text(
         "<!doctype html><html lang='ko'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=6,user-scalable=yes'>"
         "<meta name='robots' content='noindex'><title>OCI 수급 리포트</title>"
-        f"<style>{STYLE}</style></head><body><main>{''.join(body)}</main></body></html>",
+        f"<style>{STYLE}</style></head><body><main class='wide'>{''.join(body)}</main>{COPY_JS}</body></html>",
         encoding="utf-8")

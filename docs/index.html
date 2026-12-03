@@ -9,4 +9,22 @@ img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var
 h2{font-size:16px;margin:28px 0 8px}
 ul{list-style:none;padding:0;margin:0}li{border-top:1px solid var(--rule);padding:12px 2px;display:flex;justify-content:space-between;gap:8px}
 a{color:inherit}li a{color:var(--ink2);font-size:14px}
-</style></head><body><main><h1>OCI 수급 리포트</h1><p class='sub'>2026.12.02 (수) 장마감 · 투자자별 순매수</p><a href='r/20261202.html#s010060'><img src='img/20261202_010060.png' alt='OCI홀딩스 20261202 투자자별 순매수'></a><a href='r/20261202.html#s456040'><img src='img/20261202_456040.png' alt='OCI 20261202 투자자별 순매수'></a><h2>지난 리포트</h2><ul><li><span>2026.12.01 (화)</span><span><a href='r/20261201.html#s010060'>OCI홀딩스</a> · <a href='r/20261201.html#s456040'>OCI</a></span></li><li><span>2026.11.30 (월)</span><span><a href='r/20261130.html#s010060'>OCI홀딩스</a> · <a href='r/20261130.html#s456040'>OCI</a></span></li><li><span>2026.11.27 (금)</span><span><a href='r/20261127.html#s010060'>OCI홀딩스</a> · <a href='r/20261127.html#s456040'>OCI</a></span></li><li><span>2026.11.26 (목)</span><span><a href='r/20261126.html#s010060'>OCI홀딩스</a> · <a href='r/20261126.html#s456040'>OCI</a></span></li></ul></main></body></html>
+main.wide{max-width:1120px}
+.bar{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.copy{font:inherit;font-size:15px;font-weight:600;padding:10px 18px;border-radius:10px;border:0;
+background:#2f6fdb;color:#fff;cursor:pointer}.copy:active{transform:translateY(1px)}
+.copy.ok{background:#00a37a}.msg{color:var(--ink2);font-size:13px}
+</style></head><body><main class='wide'><h1>OCI 수급 리포트</h1><p class='sub'>2026.12.02 (수) 장마감 · 투자자별 순매수</p><div class='bar'><button class='copy' data-src='img/20261202_board.png?v=20261202' data-name='OCI_수급_20261202.png'>이미지 복사</button><span class='msg'>팀즈 대화창에 Ctrl+V로 붙여넣기</span></div><img src='img/20261202_board.png?v=20261202' alt='OCI홀딩스·OCI 20261202 수급 리포트'><p class='sub'><a href='r/20261202.html'>종목별로 크게 보기</a></p><h2>지난 리포트</h2><ul><li><span>2026.12.01 (화)</span><span><a href='r/20261201.html#s010060'>OCI홀딩스</a> · <a href='r/20261201.html#s456040'>OCI</a></span></li><li><span>2026.11.30 (월)</span><span><a href='r/20261130.html#s010060'>OCI홀딩스</a> · <a href='r/20261130.html#s456040'>OCI</a></span></li><li><span>2026.11.27 (금)</span><span><a href='r/20261127.html#s010060'>OCI홀딩스</a> · <a href='r/20261127.html#s456040'>OCI</a></span></li><li><span>2026.11.26 (목)</span><span><a href='r/20261126.html#s010060'>OCI홀딩스</a> · <a href='r/20261126.html#s456040'>OCI</a></span></li></ul></main><script>
+document.querySelectorAll('.copy').forEach(function(b){
+  var label=b.textContent, src=b.dataset.src, name=b.dataset.name;
+  function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
+  function download(){var a=document.createElement('a');a.href=src;a.download=name;document.body.appendChild(a);a.click();a.remove();done('다운로드됨');}
+  b.addEventListener('click',function(){
+    if(!(navigator.clipboard&&window.ClipboardItem)){return download();}
+    var blob=fetch(src,{cache:'no-store'}).then(function(r){return r.blob();});
+    navigator.clipboard.write([new ClipboardItem({'image/png':blob})])
+      .then(function(){done('복사됨 · 팀즈에서 Ctrl+V');})
+      .catch(download);
+  });
+});
+</script></body></html>

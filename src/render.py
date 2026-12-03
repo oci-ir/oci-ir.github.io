@@ -216,3 +216,73 @@ def render(stock: dict, df, summary: str, out_path):
     out_path = Path(out_path)
     render_card(stock, df, summary, out_path)
     render_chart(stock, df, out_path.with_name(out_path.stem + "_chart.png"))
+
+
+# ── 팀즈 공유용 한 장 이미지: 제목 + [종목별 카드 위, 차트 아래]를 나란히
+BOARD_SCALE = 0.5   # 원본(2배 해상도)을 절반으로 → 가로 약 2200px
+BOARD_BG = (238, 241, 245)
+
+
+def _squeeze(im, keep=40):
+    """카드 아래쪽의 빈 여백(표 끝 ~ 자료 문구 사이)을 keep px로 줄인다."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(im.convert("L"))
+    blank = (a > 250).all(axis=1)
+    best, start = (0, 0), None
+    for y in range(a.shape[0] // 2, a.shape[0]):
+        if blank[y] and start is None:
+            start = y
+        elif not blank[y] and start is not None:
+            if y - start > best[1] - best[0]:
+                best = (start, y)
+            start = None
+    s, e = best
+    if e - s <= keep:
+        return im
+    cut = s + keep // 2, e - keep // 2
+    out = Image.new("RGB", (im.width, im.height - (cut[1] - cut[0])), "white")
+    out.paste(im.crop((0, 0, im.width, cut[0])), (0, 0))
+    out.paste(im.crop((0, cut[1], im.width, im.height)), (0, cut[0]))
+    return out
+
+
+def render_board(date: str, stocks: list, img_dir, out_path):
+    """img_dir의 {date}_{code}.png / _chart.png 를 이어 붙여 한 장으로 저장."""
+    from pathlib import Path
+    from PIL import Image, ImageDraw, ImageFont
+    img_dir = Path(img_dir)
+
+    def load(name, squeeze=False):
+        im = Image.open(img_dir / name).convert("RGB")
+        if squeeze:
+            im = _squeeze(im, keep=80)
+        return im.resize((round(im.width * BOARD_SCALE), round(im.height * BOARD_SCALE)), Image.LANCZOS)
+
+    cols = []
+    for s in stocks:
+        col = [load(f"{date}_{s['code']}.png", squeeze=True)]
+        if (img_dir / f"{date}_{s['code']}_chart.png").exists():
+            col.append(load(f"{date}_{s['code']}_chart.png"))
+        cols.append(col)
+
+    pad, head = 24, 120
+    cw = max(im.width for c in cols for im in c)
+    colh = max(sum(im.height for im in c) + pad * (len(c) - 1) for c in cols)
+    W, H = pad * (len(cols) + 1) + cw * len(cols), head + colh + pad
+    board = Image.new("RGB", (W, H), BOARD_BG)
+    dr = ImageDraw.Draw(board)
+    reg, bold = next(((r, b) for r, b in _CANDIDATES if glob.glob(r)), (None, None))
+    fb = ImageFont.truetype(bold if bold and glob.glob(bold) else reg, 46) if reg else ImageFont.load_default()
+    fr = ImageFont.truetype(reg, 30) if reg else ImageFont.load_default()
+    d = datetime.strptime(date, "%Y%m%d")
+    title = "OCI 수급 리포트"
+    dr.text((pad + 6, 34), title, font=fb, fill=INK)
+    tx = pad + 6 + dr.textlength(title, font=fb) + 32
+    dr.text((tx, 46), f"{d:%Y.%m.%d} ({WEEK[d.weekday()]}) 장마감 · 투자자별 순매수", font=fr, fill="#555555")
+    for i, col in enumerate(cols):
+        x, y = pad + i * (cw + pad), head
+        for im in col:
+            board.paste(im, (x, y))
+            y += im.height + pad
+    board.save(out_path, optimize=True)

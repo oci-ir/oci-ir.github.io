@@ -2,8 +2,7 @@
 
   python src/main.py build [--date YYYYMMDD] [--force]
       장 마감 후 데이터 조회 → 이력 누적 → 이미지·페이지 생성
-  python src/main.py send --pages-url URL [--test]
-      생성된 이미지를 카톡으로 발송 (--test: 나에게만)
+      → docs/img/{날짜}_board.png : 두 종목 카드·차트를 한 장으로 (팀즈 공유용, 페이지에서 복사)
 """
 import argparse
 import json
@@ -13,21 +12,17 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-import requests
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import history  # noqa: E402
-import kakao  # noqa: E402
 import render  # noqa: E402
 import summary  # noqa: E402
 import webpage  # noqa: E402
-from config import IMG_H, IMG_W, INVESTORS, KST, STOCKS  # noqa: E402
+from config import INVESTORS, KST, STOCKS  # noqa: E402
 from krx import KRX  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "data" / "state.json"
-PENDING = ROOT / "data" / "pending.json"
 
 READY_AT = (15, 40)     # 이 시각부터 조회
 DEADLINE = (18, 30)     # 이때까지 당일 데이터가 없으면 휴장일로 간주 (KRX 반영 지연 대비)
@@ -98,74 +93,18 @@ def cmd_build(args):
 
     img_dir = webpage.IMG
     img_dir.mkdir(parents=True, exist_ok=True)
-    pending = {"date": date, "items": []}
     for s in STOCKS:
         sdf = df[(df["code"] == s["code"]) & (df["date"] <= date)].sort_values("date").reset_index(drop=True)
         line = summary.make(sdf)
         fname = f"{date}_{s['code']}.png"
         render.render(s, sdf, line, img_dir / fname)
-        t = sdf.iloc[-1]
-        pending["items"].append({"code": s["code"], "name": s["name"], "img": f"img/{fname}",
-                                 "summary": line, "close": float(t["close"]), "chg_rate": float(t["chg_rate"])})
         print(f"{s['name']}: {line}")
+    render.render_board(date, STOCKS, img_dir, img_dir / f"{date}_board.png")
     webpage.build()
-    PENDING.write_text(json.dumps(pending, ensure_ascii=False, indent=2), encoding="utf-8")
-    gh_output(ready="true")
-
-
-def wait_url(url: str, timeout=300):
-    end = time.time() + timeout
-    while time.time() < end:
-        try:
-            if requests.head(url, timeout=10).status_code == 200:
-                return
-        except requests.RequestException:
-            pass
-        time.sleep(10)
-    raise RuntimeError(f"페이지 배포 확인 실패: {url}")
-
-
-def cmd_send(args):
-    p = json.loads(PENDING.read_text(encoding="utf-8"))
-    base = args.pages_url.rstrip("/") + "/"
-    if not os.environ.get("KAKAO_REFRESH_TOKEN"):
-        print(f"카카오 설정 전이라 발송은 건너뜁니다. 리포트: {base}")
-        return
-    rest_key = os.environ["KAKAO_REST_KEY"]
-    secret = os.environ.get("KAKAO_CLIENT_SECRET", "")
-    import token_store
-    access, new_refresh = kakao.refresh(rest_key, token_store.load(), secret)
-
-    if new_refresh:  # 만료 1개월 전부터 새 리프레시 토큰이 나옴 → 암호화해 저장(자동 연장)
-        if token_store.save(new_refresh):
-            print("카카오 로그인 자동 연장 → 새 토큰 암호화 저장")
-        else:
-            print("[경고] 리프레시 토큰이 갱신됐지만 KAKAO_TOKEN_KEY가 없어 저장하지 못했습니다.")
-
-    uuids = [u.strip() for u in os.environ.get("KAKAO_RECEIVER_UUIDS", "").split(",") if u.strip()]
-    d = datetime.strptime(p["date"], "%Y%m%d")
-    failed = set()
-    for it in p["items"]:
-        img = base + it["img"]
-        wait_url(img)
-        tpl = kakao.feed_template(
-            title=f"{it['name']} 수급 {d.month}/{d.day} ({it['chg_rate']:+.2f}%)",
-            desc=it["summary"], image_url=f"{img}?v={p['date']}",
-            link_url=f"{base}r/{p['date']}.html#s{it['code']}",
-            w=IMG_W, h=IMG_H)
-        kakao.send_memo(access, tpl)
-        if uuids and not args.test:
-            failed |= set(kakao.send_friends(access, uuids, tpl))
-        time.sleep(1)
-
-    print(f"발송 완료: 나 + 팀원 {0 if args.test else len(uuids)}명" +
-          (f" (실패 {len(failed)}명: {sorted(failed)})" if failed else ""))
-    if not args.test:
-        st = load_state()
-        st["last_sent"] = p["date"]
+    if not args.date:          # 오늘 처리 완료 → 남은 예약 실행은 바로 끝남
+        st["last_sent"] = date
         save_state(st)
-    if failed:
-        sys.exit(1)
+    gh_output(ready="true")
 
 
 def main():
@@ -174,11 +113,8 @@ def main():
     b = sub.add_parser("build")
     b.add_argument("--date", default="")
     b.add_argument("--force", action="store_true")
-    s = sub.add_parser("send")
-    s.add_argument("--pages-url", required=True)
-    s.add_argument("--test", action="store_true")
     a = ap.parse_args()
-    cmd_build(a) if a.cmd == "build" else cmd_send(a)
+    cmd_build(a)
 
 
 if __name__ == "__main__":
