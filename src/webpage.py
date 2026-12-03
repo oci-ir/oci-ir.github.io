@@ -34,7 +34,7 @@ background:#2f6fdb;color:#fff;cursor:pointer}.copy:active{transform:translateY(1
 .step{font-weight:700;font-size:15px}
 .boards{display:grid;grid-template-columns:1fr;gap:20px;align-items:start}
 .boards img{margin:0}
-textarea.ment{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.6;padding:12px 14px;
+.ment{overflow-x:auto;background:#fff!important;color:#191919!important;font-size:14px;line-height:1.6;padding:12px 14px;
 border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);resize:vertical;margin:0 0 22px}
 """
 
@@ -43,10 +43,9 @@ document.querySelectorAll('.copy-text').forEach(function(b){
   var label=b.textContent, ta=document.getElementById(b.dataset.target);
   function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
   b.addEventListener('click',function(){
-    var fallback=function(){ta.select();document.execCommand('copy');done('복사됨 · 팀즈에서 Ctrl+V');};
-    if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(ta.value).then(function(){done('복사됨 · 팀즈에서 Ctrl+V');},fallback);
-    }else{fallback();}
+    var r=document.createRange();r.selectNodeContents(ta);var sel=window.getSelection();
+    sel.removeAllRanges();sel.addRange(r);document.execCommand('copy');sel.removeAllRanges();
+    done('복사됨 · 팀즈에서 Ctrl+V');
   });
 });
 document.querySelectorAll('.copy[data-src]').forEach(function(b){
@@ -65,27 +64,24 @@ document.querySelectorAll('.copy[data-src]').forEach(function(b){
 
 
 def _ment(d: str) -> str:
-    f = MSG / f"{d}.txt"
+    f = MSG / f"{d}.html"
     if not f.exists():
         return ""
-    import html
-    text = f.read_text(encoding="utf-8")
-    rows = text.count("\n") + 2
     return (f"<div class='bar'><span class='step'>① 멘트</span><button class='copy copy-text' data-target='m{d}'>멘트 복사</button>"
-            "<span class='msg'>고쳐서 복사해도 됩니다</span></div>"
-            f"<textarea class='ment' id='m{d}' rows='{rows}' spellcheck='false'>{html.escape(text)}</textarea>")
+            "<span class='msg'>표까지 그대로 붙습니다 · 고쳐서 복사해도 됩니다</span></div>"
+            f"<div class='ment' id='m{d}' contenteditable='true' spellcheck='false'>{f.read_text(encoding='utf-8')}</div>")
 
 
 def _boards(d: str, base: str) -> str:
     """① 멘트 + 종목별 한 장 이미지(②, ③ …)와 복사 버튼. base: 페이지에서 img 폴더까지 경로."""
-    imgs = [(label, f) for label, f in (("요약표", f"{d}_table.png"), ("상세 이미지", f"{d}_board.png"))
+    imgs = [(label, f) for label, f in (("상세 이미지", f"{d}_board.png"),)
             if (IMG / f).exists()]
     if not imgs:
         imgs = [(st["name"], f"{d}_{st['code']}_board.png") for st in STOCKS
                 if (IMG / f"{d}_{st['code']}_board.png").exists()]
     if not imgs:
         return ""
-    has_msg = (MSG / f"{d}.txt").exists()
+    has_msg = (MSG / f"{d}.html").exists()
     out = [_ment(d), "<div class='boards'>"]
     for i, (name, f) in enumerate(imgs):
         src = f"{base}{f}?v={_v(f)}"
@@ -141,7 +137,7 @@ def build():
         if not m.group(3) and m.group(2) != "board":
             by_date[m.group(1)][m.group(2)] = p.name
     dates = sorted(by_date, reverse=True)
-    for f in MSG.glob("*.txt"):
+    for f in list(MSG.glob("*.txt")) + list(MSG.glob("*.html")):
         if f.stem < cutoff:
             f.unlink()
     names = {s["code"]: s["name"] for s in STOCKS}

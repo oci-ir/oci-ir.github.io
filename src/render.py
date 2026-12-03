@@ -383,38 +383,44 @@ def render_board(date: str, stocks: list, img_dir, out_path):
 
 
 def render_board_rows(date: str, stocks: list, img_dir, out_path):
-    """한 장: 종목마다 한 줄 [카드 | 누적 차트], 종목은 위아래로."""
+    """한 장: 종목마다 한 덩어리 — 맨 위 종목명·가격(가로 전체), 아래 왼쪽 세부 수급 표 | 오른쪽 누적 차트."""
     from pathlib import Path
     from PIL import Image, ImageDraw, ImageFont
     img_dir = Path(img_dir)
+    S = BOARD_SCALE
+    HEAD_Y = 350          # 카드(2배 해상도)에서 종목명·가격 영역 높이
+    gap, pad, head = 0, 24, 120
 
-    def load(name, squeeze=False):
-        im = Image.open(img_dir / name).convert("RGB")
-        if squeeze:
-            im = _squeeze(im, keep=80)
-        return im.resize((round(im.width * BOARD_SCALE), round(im.height * BOARD_SCALE)), Image.LANCZOS)
+    def sc(im):
+        return im.resize((round(im.width * S), round(im.height * S)), Image.LANCZOS)
 
-    rows = []
+    blocks = []
     for s in stocks:
-        row = [load(f"{date}_{s['code']}.png", squeeze=True)]
-        if (img_dir / f"{date}_{s['code']}_chart.png").exists():
-            row.append(load(f"{date}_{s['code']}_chart.png"))
-        rows.append(row)
-    pad, head = 24, 120
-    W = max(sum(im.width for im in r) + pad * (len(r) + 1) for r in rows)
-    H = head + sum(max(im.height for im in r) for r in rows) + pad * len(rows)
+        card = Image.open(img_dir / f"{date}_{s['code']}.png").convert("RGB")
+        hl = sc(card.crop((0, 0, card.width // 2, HEAD_Y)))
+        hr = sc(card.crop((card.width // 2, 0, card.width, HEAD_Y)))
+        body = sc(_squeeze(card.crop((0, HEAD_Y, card.width, card.height)), keep=80))
+        f = img_dir / f"{date}_{s['code']}_chart.png"
+        chart = sc(Image.open(f).convert("RGB")) if f.exists() else None
+        bw = body.width + (gap + chart.width if chart else 0)
+        hh = hl.height
+        bh = hh + max(body.height, chart.height if chart else 0)
+        blk = Image.new("RGB", (bw, bh), "white")
+        blk.paste(hl, (0, 0))
+        blk.paste(hr, (bw - hr.width, 0))
+        ImageDraw.Draw(blk).line([(25, hh - 2), (bw - 25, hh - 2)], fill=RULE2, width=2)
+        blk.paste(body, (0, hh))
+        if chart:
+            blk.paste(chart, (body.width + gap, hh))
+        blocks.append(blk)
+
+    W = max(b.width for b in blocks) + pad * 2
+    H = head + sum(b.height + pad for b in blocks)
     board = Image.new("RGB", (W, H), BOARD_BG)
-    for r_i, r in enumerate(rows):
-        y = head + sum(max(im.height for im in rr) + pad for rr in rows[:r_i])
-        rh = max(im.height for im in r)
-        x = pad
-        for im in r:
-            if im.height < rh:   # 같은 줄 높이 맞춤 (흰 바탕으로 아래 채움)
-                bg = Image.new("RGB", (im.width, rh), "white")
-                bg.paste(im, (0, 0))
-                im = bg
-            board.paste(im, (x, y))
-            x += im.width + pad
+    y = head
+    for blk in blocks:
+        board.paste(blk, (pad, y))
+        y += blk.height + pad
     dr = ImageDraw.Draw(board)
     reg, bold = next(((r, b) for r, b in _CANDIDATES if glob.glob(r)), (None, None))
     fb = ImageFont.truetype(bold if bold and glob.glob(bold) else reg, 46) if reg else ImageFont.load_default()

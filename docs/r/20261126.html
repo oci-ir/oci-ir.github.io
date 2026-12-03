@@ -17,7 +17,7 @@ background:#2f6fdb;color:#fff;cursor:pointer}.copy:active{transform:translateY(1
 .step{font-weight:700;font-size:15px}
 .boards{display:grid;grid-template-columns:1fr;gap:20px;align-items:start}
 .boards img{margin:0}
-textarea.ment{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.6;padding:12px 14px;
+.ment{overflow-x:auto;background:#fff!important;color:#191919!important;font-size:14px;line-height:1.6;padding:12px 14px;
 border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);resize:vertical;margin:0 0 22px}
 
 section{margin:0 0 22px}h2{margin:18px 0 8px}
@@ -38,10 +38,9 @@ document.querySelectorAll('.copy-text').forEach(function(b){
   var label=b.textContent, ta=document.getElementById(b.dataset.target);
   function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
   b.addEventListener('click',function(){
-    var fallback=function(){ta.select();document.execCommand('copy');done('복사됨 · 팀즈에서 Ctrl+V');};
-    if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(ta.value).then(function(){done('복사됨 · 팀즈에서 Ctrl+V');},fallback);
-    }else{fallback();}
+    var r=document.createRange();r.selectNodeContents(ta);var sel=window.getSelection();
+    sel.removeAllRanges();sel.addRange(r);document.execCommand('copy');sel.removeAllRanges();
+    done('복사됨 · 팀즈에서 Ctrl+V');
   });
 });
 document.querySelectorAll('.copy[data-src]').forEach(function(b){

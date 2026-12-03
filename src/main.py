@@ -2,9 +2,8 @@
 
   python src/main.py build [--date YYYYMMDD] [--force]
       장 마감 후 데이터 조회 → 이력 누적 → 이미지·페이지 생성
-      → docs/img/{날짜}_table.png : 두 종목 가로 요약표 (팀즈 PC에서 누르지 않아도 보임)
       → docs/img/{날짜}_board.png : 종목마다 한 줄 [카드 | 누적 차트], 두 종목 위아래 한 장 (팀즈 공유용)
-      → docs/msg/{날짜}.txt       : 팀즈 멘트 (페이지에서 [멘트 복사])
+      → docs/msg/{날짜}.html      : 팀즈 멘트(인사 + 수급 표 + 맺음말, 페이지에서 [멘트 복사])
 """
 import argparse
 import json
@@ -119,9 +118,8 @@ def cmd_build(args):
                       "summary": line, "short_rows": rows, "df": sdf})
     # 한 장: 종목마다 한 줄 [카드 | 누적 차트] (공매도 차트는 SHOW_SHORT일 때만 생성, 보드에는 안 붙임)
     render.render_board_rows(date, STOCKS, img_dir, img_dir / f"{date}_board.png")
-    render.render_table(date, items, img_dir / f"{date}_table.png")   # 팀즈 PC용 가로 요약표
     webpage.MSG.mkdir(parents=True, exist_ok=True)
-    (webpage.MSG / f"{date}.txt").write_text(message.make(date, items), encoding="utf-8")
+    (webpage.MSG / f"{date}.html").write_text(message.make_html(date, items), encoding="utf-8")
     webpage.build()
     if not args.date:          # 오늘 처리 완료 → 남은 예약 실행은 바로 끝남
         st["last_sent"] = date
