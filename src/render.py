@@ -513,7 +513,7 @@ def render_block(stock: dict, df, summary: str, out_path):
 
     # 소제목
     T(40, 222, "투자자 동향", 38, bold=True)
-    T(250, 224, "(수량: 주 · 금액: 십억원)", 26, INK2)
+    T(250, 224, "(수량: 주 · 금액: 억원)", 26, INK2)
     T(880, 222, f"{len(win)}거래일 누적 순매수 동향", 38, bold=True)
     T(880 + 470, 224, "(단위: 만주)", 26, INK2)
 
@@ -535,8 +535,8 @@ def render_block(stock: dict, df, summary: str, out_path):
         else:
             T(40, y, name, size, INK, bold=main)
         T(390, y, _fmt_int(q), size, _sgn_color(q), bold=main, ha="right")
-        b = a / 10   # 억원 → 십억원
-        T(560, y, f"{b:+,.1f}" if abs(b) >= 0.05 else "0.0", size - 3, _sgn_color(b if abs(b) >= 0.05 else 0), ha="right")
+        ar = int(abs(a) + 0.5) * (1 if a > 0 else -1)   # 억원, 사사오입
+        T(560, y, f"{ar:+,d}" if ar else "0", size - 3, _sgn_color(ar), ha="right")
         T(790, y, _fmt_int(c20), size - 4, _sgn_color(c20), ha="right")
         hline(y + rh / 2, 40, x1, RULE2 if name in ("기관계", "사모펀드") else RULE)
         y += rh
