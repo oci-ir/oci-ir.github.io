@@ -52,11 +52,15 @@ def make_html(date: str, items: list[dict]) -> str:
     d = datetime.strptime(date, "%Y%m%d")
     th = "border:1px solid #c9ced4;background:#f2f4f7;padding:4px 8px;text-align:center;font-weight:bold;white-space:nowrap"
     td = "border:1px solid #c9ced4;padding:4px 8px;text-align:right;white-space:nowrap"
-    head = ["", "종가", "전일비", "거래량"] + TABLE_COLS
+    # 머리글은 두 줄로 끊어 열 폭을 좁게 (팀즈 대화창 폭에 맞춤)
+    label = {"금융투자": "금융<br>투자", "투자신탁": "투자<br>신탁", "기타금융": "기타<br>금융",
+             "연기금등": "연기금", "사모펀드": "사모<br>펀드", "기타법인": "기타<br>법인"}
+    head = ["", "종가", "전일비", "거래량"] + [label.get(c, c) for c in TABLE_COLS]
     rows = ["<tr>" + "".join(f"<th style='{th}'>{h}</th>" for h in head) + "</tr>"]
     for it in items:
         t = it["df"].iloc[-1]
-        cells = [f"<td style='{td};text-align:left;font-weight:bold'>{it['name']}</td>",
+        nm = it["name"].replace("OCI홀딩스", "OCI<br>홀딩스")
+        cells = [f"<td style='{td};text-align:left;font-weight:bold'>{nm}</td>",
                  f"<td style='{td}'>{t['close']:,.0f}</td>",
                  f"<td style='{td};color:{_c(t['chg_rate'])}'>{t['chg_rate']:+.2f}%</td>",
                  f"<td style='{td}'>{t['volume']:,.0f}</td>"]
