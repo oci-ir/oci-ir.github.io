@@ -2,7 +2,7 @@
 
   python src/main.py build [--date YYYYMMDD] [--force]
       장 마감 후 데이터 조회 → 이력 누적 → 이미지·페이지 생성
-      → docs/img/{날짜}_board.png : 두 종목 카드·누적 차트·공매도/대차 차트를 한 장으로 (팀즈 공유용)
+      → docs/img/{날짜}_board.png : 두 종목 카드·누적 차트·공매도 차트를 한 장으로 (팀즈 공유용)
       → docs/msg/{날짜}.txt       : 팀즈 멘트 (페이지에서 [멘트 복사])
 """
 import argparse
@@ -103,12 +103,12 @@ def cmd_build(args):
         fname = f"{date}_{s['code']}.png"
         render.render(s, sdf, line, img_dir / fname)
         print(f"{s['name']}: {line}")
-        try:  # 공매도·대차는 실패해도 수급 리포트는 그대로 나간다
+        try:  # 공매도는 실패해도 수급 리포트는 그대로 나간다
             rows = shortsell.fetch(krx, s, start, date)
             render.render_short(s, rows, img_dir / f"{date}_{s['code']}_short.png")
-            print(f"{s['name']} 공매도·대차: {message.short_line(rows, date)}")
+            print(f"{s['name']} 공매도: {message.short_line(rows, date)}")
         except Exception as e:
-            print(f"[경고] {s['name']} 공매도·대차 차트 생략: {e.__class__.__name__}: {e}")
+            print(f"[경고] {s['name']} 공매도 차트 생략: {e.__class__.__name__}: {e}")
             rows = None
         t = sdf.iloc[-1]
         items.append({"name": s["name"], "close": float(t["close"]), "chg_rate": float(t["chg_rate"]),

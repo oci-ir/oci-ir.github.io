@@ -157,7 +157,7 @@ def render_chart(stock: dict, df, out_path):
     fig, T, _ = _canvas(W, H)
     T(50, 60, f"{stock['name']} · 최근 {len(win)}거래일 누적 순매수", 40, bold=True)
     T(50, 118, "단위: 만주", 28, INK2)
-    T(50, H - 72, f"주: 기준일 포함 최근 {len(win)}거래일 일별 순매수 수량(매수-매도)의 누적 합계", 23, INK3)
+    T(50, H - 72, f"주석: 기준일 포함 최근 {len(win)}거래일 일별 순매수 수량(매수-매도)의 누적 합계", 23, INK3)
     T(50, H - 36, "자료: 한국거래소(KRX)", 23, INK3)
 
     top, bottom = 170, H - 170
@@ -219,8 +219,8 @@ def render(stock: dict, df, summary: str, out_path):
     render_chart(stock, df, out_path.with_name(out_path.stem + "_chart.png"))
 
 
-# ── 공매도·대차 추이 차트 (위: 잔고 비율 선, 아래: 공매도 거래 비중 막대)
-LEND_C, BAL_C, SHORT_C, SHORT_LAST = "#7b5cd6", "#e0682b", "#8a94a3", "#3f4a5a"
+# ── 공매도 추이 차트 (위: 공매도잔고 비율 선, 아래: 공매도 거래 비중 막대)
+BAL_C, SHORT_C, SHORT_LAST = "#e0682b", "#8a94a3", "#3f4a5a"
 
 
 def _md(d):
@@ -231,21 +231,23 @@ def render_short(stock: dict, rows: list, out_path):
     """rows: shortsell.fetch() 결과."""
     W, H = 1080, 1060
     fig, T, _ = _canvas(W, H)
-    T(50, 60, f"{stock['name']} · 공매도 · 대차 추이", 40, bold=True)
+    T(50, 60, f"{stock['name']} · 공매도 추이", 40, bold=True)
     T(50, 118, "단위: %", 28, INK2)
     xs = list(range(len(rows)))
     a1 = fig.add_axes([130 / W, 1 - 580 / H, 650 / W, 370 / H])
     a2 = fig.add_axes([130 / W, 1 - 875 / H, 650 / W, 215 / H], sharex=a1)
 
     ends = []
-    for key, color, label in (("lend", LEND_C, "대차잔고"), ("bal", BAL_C, "공매도잔고")):
+    series_max = 0
+    for key, color, label in (("bal", BAL_C, "공매도잔고"),):
         pts = [(i, r[key]) for i, r in enumerate(rows) if r[key] is not None]
         if not pts:
             continue
+        series_max = max(series_max, max(q[1] for q in pts))
         a1.plot([q[0] for q in pts], [q[1] for q in pts], color=color, lw=4.5, solid_capstyle="round")
         a1.plot(*pts[-1], "o", ms=13, color=color, mec="white", mew=3)
         ends.append([pts[-1][1], pts[-1][1], label, color])
-    top = max((e[0] for e in ends), default=1) * 1.35
+    top = (series_max or 1) * 1.25   # 기간 중 최고값 기준 → 선이 위로 넘치지 않음
     a1.set_ylim(0, top)
     ends.sort()
     for i in range(1, len(ends)):  # 라벨 겹침 방지
@@ -258,7 +260,7 @@ def render_short(stock: dict, rows: list, out_path):
         a1.annotate(f"{v:.2f}%", xy=(1.0, y), xycoords=("axes fraction", "data"), xytext=(20, -13),
                     textcoords="offset points", va="center", fontsize=21, color=color,
                     annotation_clip=False, fontproperties=_BOLD)
-    a1.text(0, 1.05, "잔고 비율 (상장주식수 대비)", transform=a1.transAxes, fontsize=19, color=INK2,
+    a1.text(0, 1.05, "공매도잔고 비율 (상장주식수 대비)", transform=a1.transAxes, fontsize=19, color=INK2,
             fontproperties=_BOLD)
 
     sv = [r["short"] for r in rows]
@@ -300,9 +302,10 @@ def render_short(stock: dict, rows: list, out_path):
             lab.set_fontsize(21)
     a1.set_xlim(-0.6, xs[-1] + 0.6)
 
-    T(50, H - 106, "주: 잔고 비율 = 잔고 주식수 ÷ 상장주식수 (공매도잔고는 T+2 공시)", 22, INK3)
-    T(50, H - 72, "    공매도 비중 = 공매도 거래량 ÷ 전체 거래량 (시간외 포함)", 22, INK3)
-    T(50, H - 38, "자료: 한국거래소(KRX), 금융투자협회(대차잔고)", 22, INK3)
+    T(50, H - 106, "주석:", 22, INK3)
+    T(122, H - 106, "공매도잔고 비율 = 공매도잔고 주식수 ÷ 상장주식수 (T+2 공시)", 22, INK3)
+    T(122, H - 72, "공매도 비중 = 공매도 거래량 ÷ 전체 거래량 (시간외 포함)", 22, INK3)
+    T(50, H - 38, "자료: 한국거래소(KRX)", 22, INK3)
     fig.savefig(out_path, dpi=DPI, facecolor="white")
     plt.close(fig)
 

@@ -14,15 +14,14 @@ def _md(d: str) -> str:
 
 def short_line(rows: list, date: str) -> str:
     sv, sd = shortsell.latest(rows, "short")
-    lv, ld = shortsell.latest(rows, "lend")
+    bv, bd = shortsell.latest(rows, "bal")
     parts = []
     if sv is not None:
         avg = shortsell.average(rows, "short")
         when = "" if sd == date else f"({_md(sd)})"
         parts.append(f"공매도 비중 {sv:.1f}%{when} (20일 평균 {avg:.1f}%)")
-    if lv is not None:
-        when = "" if ld == date else f"({_md(ld)})"
-        parts.append(f"대차잔고 {lv:.2f}%{when}")
+    if bv is not None:
+        parts.append(f"공매도잔고 {bv:.2f}%({_md(bd)})")
     return " · ".join(parts)
 
 

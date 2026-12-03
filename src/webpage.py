@@ -164,7 +164,7 @@ def build():
             f"<div class='zoom'><img src='../img/{by_date[d][c]}?v={_v(by_date[d][c])}' alt='{names.get(c, c)} {d} 투자자별 순매수'></div>"
             + (f"<div class='zoom'><img src='../img/{d}_{c}_chart.png?v={_v(f'{d}_{c}_chart.png')}' alt='{names.get(c, c)} 20거래일 누적 순매수 차트'></div>"
                if (IMG / f"{d}_{c}_chart.png").exists() else "")
-            + (f"<div class='zoom'><img src='../img/{d}_{c}_short.png?v={_v(f'{d}_{c}_short.png')}' alt='{names.get(c, c)} 공매도·대차 추이'></div>"
+            + (f"<div class='zoom'><img src='../img/{d}_{c}_short.png?v={_v(f'{d}_{c}_short.png')}' alt='{names.get(c, c)} 공매도 추이'></div>"
                if (IMG / f"{d}_{c}_short.png").exists() else "")
             + "</section>"
             for c in [s["code"] for s in STOCKS] if c in by_date[d])
