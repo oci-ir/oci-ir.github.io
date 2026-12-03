@@ -425,3 +425,55 @@ def render_board_rows(date: str, stocks: list, img_dir, out_path):
     tx = pad + 6 + dr.textlength(title, font=fb) + 32
     dr.text((tx, 46), f"{d:%Y.%m.%d} ({WEEK[d.weekday()]}) 장마감 · 투자자별 순매수", font=fr, fill="#555555")
     board.save(out_path, optimize=True)
+
+
+# ── 팀즈 PC용 가로 요약표 (누르지 않아도 대화창 폭에 맞춰 보이는 비율)
+TABLE_COLS = ["개인", "외국인", "기관계", "금융투자", "투자신탁", "보험", "은행", "기타금융", "연기금등", "사모펀드", "기타법인"]
+
+
+def render_table(date: str, items: list, out_path):
+    """items: [{name, df}] — 종목별 한 줄: 종가·거래량·전일비·투자자별 순매수(주)."""
+    from matplotlib.patches import Rectangle
+    W = 1890
+    head, row_h, top = 64, 74, 78
+    H = top + head + row_h * len(items) + 50
+    fig, T, hline = _canvas(W, H)
+    d = datetime.strptime(date, "%Y%m%d")
+    T(30, 38, "OCI Group 수급 요약", 32, bold=True)
+    T(360, 40, f"{d:%Y.%m.%d} ({WEEK[d.weekday()]}) 장마감 · 순매수 수량(주)", 24, INK2)
+    cols = [("", 185), ("종가", 120), ("거래량", 130), ("전일비", 105)] + [(c, 114) for c in TABLE_COLS]
+    x0 = 20
+    xs = []
+    for _, w in cols:
+        xs.append(x0)
+        x0 += w
+    right = x0
+    # 머리글 배경
+    fig.add_artist(Rectangle((20 / W, 1 - (top + head) / H), (right - 20) / W, head / H,
+                             transform=fig.transFigure, facecolor=PANEL, edgecolor="none"))
+    for (name, w), x in zip(cols, xs):
+        T(x + w / 2, top + head / 2, name, 24, INK if name in MAIN_GROUPS else INK2,
+          bold=name in MAIN_GROUPS or name in ("종가", "거래량", "전일비"), ha="center")
+    hline(top, 20, right, RULE2, 2)
+    hline(top + head, 20, right, RULE2, 2)
+    for i, it in enumerate(items):
+        t = it["df"].iloc[-1]
+        y = top + head + row_h * i + row_h / 2
+        vals = [(it["name"], INK, True), (f"{t['close']:,.0f}", INK, False), (f"{t['volume']:,.0f}", INK, False),
+                (f"{t['chg_rate']:+.2f}%", _sgn_color(t["chg_rate"]), False)]
+        for c in TABLE_COLS:
+            q = t[f"{c}_qty"]
+            vals.append((_fmt_int(q), _sgn_color(q), c in MAIN_GROUPS))
+        for k, ((txt, color, bold), (name, w), x) in enumerate(zip(vals, cols, xs)):
+            if k == 0:
+                T(x + 14, y, txt, 28, color, bold=True)
+            else:
+                T(x + w - 14, y, txt, 27 if bold else 25, color, bold=bold, ha="right")
+        hline(top + head + row_h * (i + 1), 20, right, RULE2 if i == len(items) - 1 else RULE, 2 if i == len(items) - 1 else 1.4)
+    # 세로 구분선: 전일비 | 투자자, 기관계 | 세부
+    for k in (4, 7):
+        fig.add_artist(plt.Line2D([xs[k] / W] * 2, [1 - top / H, 1 - (top + head + row_h * len(items)) / H],
+                                  color=RULE2, lw=2, transform=fig.transFigure))
+    T(30, H - 22, "자료: 한국거래소(KRX) · 거래량은 정규장 기준", 20, INK3)
+    fig.savefig(out_path, dpi=DPI, facecolor="white")
+    plt.close(fig)

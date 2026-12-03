@@ -32,7 +32,7 @@ main.wide{max-width:1120px}
 background:#2f6fdb;color:#fff;cursor:pointer}.copy:active{transform:translateY(1px)}
 .copy.ok{background:#00a37a}.msg{color:var(--ink2);font-size:13px}
 .step{font-weight:700;font-size:15px}
-.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
+.boards{display:grid;grid-template-columns:1fr;gap:20px;align-items:start}
 .boards img{margin:0}
 textarea.ment{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.6;padding:12px 14px;
 border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);resize:vertical;margin:0 0 22px}
@@ -78,10 +78,11 @@ def _ment(d: str) -> str:
 
 def _boards(d: str, base: str) -> str:
     """① 멘트 + 종목별 한 장 이미지(②, ③ …)와 복사 버튼. base: 페이지에서 img 폴더까지 경로."""
-    imgs = [(st["name"], f"{d}_{st['code']}_board.png") for st in STOCKS
-            if (IMG / f"{d}_{st['code']}_board.png").exists()]
-    if not imgs and (IMG / f"{d}_board.png").exists():       # 예전 형식(두 종목 한 장)
-        imgs = [("이미지", f"{d}_board.png")]
+    imgs = [(label, f) for label, f in (("요약표", f"{d}_table.png"), ("상세 이미지", f"{d}_board.png"))
+            if (IMG / f).exists()]
+    if not imgs:
+        imgs = [(st["name"], f"{d}_{st['code']}_board.png") for st in STOCKS
+                if (IMG / f"{d}_{st['code']}_board.png").exists()]
     if not imgs:
         return ""
     has_msg = (MSG / f"{d}.txt").exists()
@@ -131,7 +132,7 @@ def build():
     cutoff = (datetime.now(KST) - timedelta(days=KEEP_DAYS)).strftime("%Y%m%d")
     by_date = defaultdict(dict)
     for p in IMG.glob("*.png"):
-        m = re.match(r"(\d{8})_(\d{6}|board)(_chart|_short|_board)?\.png$", p.name)
+        m = re.match(r"(\d{8})_(\d{6}|board|table)(_chart|_short|_board)?\.png$", p.name)
         if not m:
             continue
         if m.group(1) < cutoff:

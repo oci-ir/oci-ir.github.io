@@ -15,7 +15,7 @@ main.wide{max-width:1120px}
 background:#2f6fdb;color:#fff;cursor:pointer}.copy:active{transform:translateY(1px)}
 .copy.ok{background:#00a37a}.msg{color:var(--ink2);font-size:13px}
 .step{font-weight:700;font-size:15px}
-.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
+.boards{display:grid;grid-template-columns:1fr;gap:20px;align-items:start}
 .boards img{margin:0}
 textarea.ment{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.6;padding:12px 14px;
 border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);resize:vertical;margin:0 0 22px}
@@ -24,7 +24,7 @@ section{margin:0 0 22px}h2{margin:18px 0 8px}
 .zoom{margin:0 0 12px;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:12px;border:1px solid var(--rule);background:#fff}
 .zoom img{border:0;border-radius:0;margin:0;cursor:zoom-in}
 .zoom.on img{width:220%;max-width:none;cursor:zoom-out}
-</style></head><body><main><h1>OCI Group 수급 리포트</h1><p class='sub'>2026.11.27 (금) 장마감</p><div class='boards'><div><div class='bar'><span class='step'>이미지</span><button class='copy' data-src='../img/20261127_board.png?v=f8196cd4' data-name='이미지_수급_20261127.png'>이미지 복사</button></div><img src='../img/20261127_board.png?v=f8196cd4' alt='이미지 20261127 수급 리포트'></div></div><p class='msg'>각 버튼을 누른 뒤 팀즈 대화창에 Ctrl+V로 붙여넣기</p><section id='s010060'><h2>OCI홀딩스</h2><div class='zoom'><img src='../img/20261127_010060.png?v=7030b243' alt='OCI홀딩스 20261127 투자자별 순매수'></div><div class='zoom'><img src='../img/20261127_010060_chart.png?v=df29f527' alt='OCI홀딩스 20거래일 누적 순매수 차트'></div></section><section id='s456040'><h2>OCI</h2><div class='zoom'><img src='../img/20261127_456040.png?v=216184bc' alt='OCI 20261127 투자자별 순매수'></div><div class='zoom'><img src='../img/20261127_456040_chart.png?v=f7226dfd' alt='OCI 20거래일 누적 순매수 차트'></div></section><p class='sub'><a href='../'>지난 리포트 보기</a></p></main><script>
+</style></head><body><main><h1>OCI Group 수급 리포트</h1><p class='sub'>2026.11.27 (금) 장마감</p><div class='boards'><div><div class='bar'><span class='step'>상세 이미지</span><button class='copy' data-src='../img/20261127_board.png?v=f8196cd4' data-name='상세 이미지_수급_20261127.png'>이미지 복사</button></div><img src='../img/20261127_board.png?v=f8196cd4' alt='상세 이미지 20261127 수급 리포트'></div></div><p class='msg'>각 버튼을 누른 뒤 팀즈 대화창에 Ctrl+V로 붙여넣기</p><section id='s010060'><h2>OCI홀딩스</h2><div class='zoom'><img src='../img/20261127_010060.png?v=7030b243' alt='OCI홀딩스 20261127 투자자별 순매수'></div><div class='zoom'><img src='../img/20261127_010060_chart.png?v=df29f527' alt='OCI홀딩스 20거래일 누적 순매수 차트'></div></section><section id='s456040'><h2>OCI</h2><div class='zoom'><img src='../img/20261127_456040.png?v=216184bc' alt='OCI 20261127 투자자별 순매수'></div><div class='zoom'><img src='../img/20261127_456040_chart.png?v=f7226dfd' alt='OCI 20거래일 누적 순매수 차트'></div></section><p class='sub'><a href='../'>지난 리포트 보기</a></p></main><script>
 document.querySelectorAll('.zoom').forEach(function(z){
   z.addEventListener('click',function(e){
     var r=z.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
