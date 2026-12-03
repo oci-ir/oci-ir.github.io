@@ -81,7 +81,7 @@ def _boards(d: str, base: str) -> str:
     imgs = [(st["name"], f"{d}_{st['code']}_board.png") for st in STOCKS
             if (IMG / f"{d}_{st['code']}_board.png").exists()]
     if not imgs and (IMG / f"{d}_board.png").exists():       # 예전 형식(두 종목 한 장)
-        imgs = [("OCI홀딩스·OCI", f"{d}_board.png")]
+        imgs = [("이미지", f"{d}_board.png")]
     if not imgs:
         return ""
     has_msg = (MSG / f"{d}.txt").exists()

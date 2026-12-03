@@ -2,7 +2,7 @@
 
   python src/main.py build [--date YYYYMMDD] [--force]
       장 마감 후 데이터 조회 → 이력 누적 → 이미지·페이지 생성
-      → docs/img/{날짜}_{종목코드}_board.png : 종목별 카드·누적 차트·공매도 차트 한 장 (팀즈 공유용)
+      → docs/img/{날짜}_board.png : 종목마다 한 줄 [카드 | 누적 차트], 두 종목 위아래 한 장 (팀즈 공유용)
       → docs/msg/{날짜}.txt       : 팀즈 멘트 (페이지에서 [멘트 복사])
 """
 import argparse
@@ -29,6 +29,7 @@ STATE = ROOT / "data" / "state.json"
 
 READY_AT = (15, 40)     # 이 시각부터 조회
 DEADLINE = (18, 30)     # 이때까지 당일 데이터가 없으면 휴장일로 간주 (KRX 반영 지연 대비)
+SHOW_SHORT = False  # 공매도 추이 차트 (2026-12-03 사용자 요청으로 잠시 뺌, True면 다시 생성)
 POLL_SEC = 20       # 당일 데이터가 아직 없으면 이 간격으로 재조회
 
 
@@ -103,18 +104,20 @@ def cmd_build(args):
         fname = f"{date}_{s['code']}.png"
         render.render(s, sdf, line, img_dir / fname)
         print(f"{s['name']}: {line}")
-        try:  # 공매도는 실패해도 수급 리포트는 그대로 나간다
-            rows = shortsell.fetch(krx, s, start, date)
-            render.render_short(s, rows, img_dir / f"{date}_{s['code']}_short.png")
-            print(f"{s['name']} 공매도: {message.short_line(rows, date)}")
-        except Exception as e:
-            print(f"[경고] {s['name']} 공매도 차트 생략: {e.__class__.__name__}: {e}")
-            rows = None
+        rows = None
+        if SHOW_SHORT:
+            try:  # 공매도는 실패해도 수급 리포트는 그대로 나간다
+                rows = shortsell.fetch(krx, s, start, date)
+                render.render_short(s, rows, img_dir / f"{date}_{s['code']}_short.png")
+                print(f"{s['name']} 공매도: {message.short_line(rows, date)}")
+            except Exception as e:
+                print(f"[경고] {s['name']} 공매도 차트 생략: {e.__class__.__name__}: {e}")
+                rows = None
         t = sdf.iloc[-1]
         items.append({"name": s["name"], "close": float(t["close"]), "chg_rate": float(t["chg_rate"]),
                       "summary": line, "short_rows": rows, "df": sdf})
-    for s in STOCKS:   # 종목별 한 장 (팀즈 모바일 가독성)
-        render.render_board(date, [s], img_dir, img_dir / f"{date}_{s['code']}_board.png")
+    # 한 장: 종목마다 한 줄 [카드 | 누적 차트] (공매도 차트는 SHOW_SHORT일 때만 생성, 보드에는 안 붙임)
+    render.render_board_rows(date, STOCKS, img_dir, img_dir / f"{date}_board.png")
     webpage.MSG.mkdir(parents=True, exist_ok=True)
     (webpage.MSG / f"{date}.txt").write_text(message.make(date, items), encoding="utf-8")
     webpage.build()

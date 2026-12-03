@@ -380,3 +380,48 @@ def render_board(date: str, stocks: list, img_dir, out_path):
             board.paste(im, (x, y))
             y += im.height + pad
     board.save(out_path, optimize=True)
+
+
+def render_board_rows(date: str, stocks: list, img_dir, out_path):
+    """한 장: 종목마다 한 줄 [카드 | 누적 차트], 종목은 위아래로."""
+    from pathlib import Path
+    from PIL import Image, ImageDraw, ImageFont
+    img_dir = Path(img_dir)
+
+    def load(name, squeeze=False):
+        im = Image.open(img_dir / name).convert("RGB")
+        if squeeze:
+            im = _squeeze(im, keep=80)
+        return im.resize((round(im.width * BOARD_SCALE), round(im.height * BOARD_SCALE)), Image.LANCZOS)
+
+    rows = []
+    for s in stocks:
+        row = [load(f"{date}_{s['code']}.png", squeeze=True)]
+        if (img_dir / f"{date}_{s['code']}_chart.png").exists():
+            row.append(load(f"{date}_{s['code']}_chart.png"))
+        rows.append(row)
+    pad, head = 24, 120
+    W = max(sum(im.width for im in r) + pad * (len(r) + 1) for r in rows)
+    H = head + sum(max(im.height for im in r) for r in rows) + pad * len(rows)
+    board = Image.new("RGB", (W, H), BOARD_BG)
+    for r_i, r in enumerate(rows):
+        y = head + sum(max(im.height for im in rr) + pad for rr in rows[:r_i])
+        rh = max(im.height for im in r)
+        x = pad
+        for im in r:
+            if im.height < rh:   # 같은 줄 높이 맞춤 (흰 바탕으로 아래 채움)
+                bg = Image.new("RGB", (im.width, rh), "white")
+                bg.paste(im, (0, 0))
+                im = bg
+            board.paste(im, (x, y))
+            x += im.width + pad
+    dr = ImageDraw.Draw(board)
+    reg, bold = next(((r, b) for r, b in _CANDIDATES if glob.glob(r)), (None, None))
+    fb = ImageFont.truetype(bold if bold and glob.glob(bold) else reg, 46) if reg else ImageFont.load_default()
+    fr = ImageFont.truetype(reg, 30) if reg else ImageFont.load_default()
+    d = datetime.strptime(date, "%Y%m%d")
+    title = "OCI Group 수급 리포트"
+    dr.text((pad + 6, 34), title, font=fb, fill=INK)
+    tx = pad + 6 + dr.textlength(title, font=fb) + 32
+    dr.text((tx, 46), f"{d:%Y.%m.%d} ({WEEK[d.weekday()]}) 장마감 · 투자자별 순매수", font=fr, fill="#555555")
+    board.save(out_path, optimize=True)
