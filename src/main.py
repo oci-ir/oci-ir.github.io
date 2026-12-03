@@ -103,6 +103,7 @@ def cmd_build(args):
         line = summary.make(sdf)
         fname = f"{date}_{s['code']}.png"
         render.render(s, sdf, line, img_dir / fname)
+        render.render_block(s, sdf, line, img_dir / f"{date}_{s['code']}_block.png")
         print(f"{s['name']}: {line}")
         rows = None
         if SHOW_SHORT:
@@ -117,7 +118,7 @@ def cmd_build(args):
         items.append({"name": s["name"], "close": float(t["close"]), "chg_rate": float(t["chg_rate"]),
                       "summary": line, "short_rows": rows, "df": sdf})
     # 한 장: 종목마다 한 줄 [카드 | 누적 차트] (공매도 차트는 SHOW_SHORT일 때만 생성, 보드에는 안 붙임)
-    render.render_board_rows(date, STOCKS, img_dir, img_dir / f"{date}_board.png")
+    render.render_board_blocks(date, STOCKS, img_dir, img_dir / f"{date}_board.png")
     webpage.MSG.mkdir(parents=True, exist_ok=True)
     (webpage.MSG / f"{date}.html").write_text(message.make_html(date, items), encoding="utf-8")
     webpage.build()

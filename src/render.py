@@ -483,3 +483,140 @@ def render_table(date: str, items: list, out_path):
     T(30, H - 22, "자료: 한국거래소(KRX) · 거래량은 정규장 기준", 20, INK3)
     fig.savefig(out_path, dpi=DPI, facecolor="white")
     plt.close(fig)
+
+
+# ── 종목 블록 (상세 이미지용): 위 [종목·가격 | 요약], 아래 [투자자 동향 표 | 20일 누적 순매수 차트]
+BLOCK_W, BLOCK_H = 1800, 1010
+
+
+def render_block(stock: dict, df, summary: str, out_path):
+    t = df.iloc[-1]
+    win = df.tail(WINDOW)
+    W, H = BLOCK_W, BLOCK_H
+    fig, T, hline = _canvas(W, H)
+    d = datetime.strptime(t["date"], "%Y%m%d")
+
+    # 머리: 종목명·날짜 | 가격·등락 | 요약 박스
+    T(40, 58, stock["name"], 54, bold=True)
+    T(40, 118, f"{d:%Y.%m.%d} ({WEEK[d.weekday()]}) 장마감", 28, INK2)
+    T(740, 58, f"{t['close']:,.0f}원", 54, bold=True, ha="right")
+    arrow = "▲" if t["chg"] > 0 else "▼" if t["chg"] < 0 else "-"
+    T(740, 118, f"{arrow} {abs(t['chg']):,.0f} ({t['chg_rate']:+.2f}%)", 30, _sgn_color(t["chg"]), bold=True, ha="right")
+    lines = _wrap(summary, 30)[:2]
+    fig.add_artist(FancyBboxPatch((800 / W, 1 - 142 / H), (W - 840) / W, 116 / H,
+                                  boxstyle="round,pad=0,rounding_size=0.008", transform=fig.transFigure,
+                                  facecolor=PANEL, edgecolor="none"))
+    for i, ln in enumerate(lines):
+        T(830, 84 - (len(lines) - 1) * 22 + 44 * i, ln, 33, INK, bold=True)
+    hline(168, 40, W - 40, RULE2, 2)
+
+    # 소제목
+    T(40, 222, "투자자 동향", 38, bold=True)
+    T(880, 222, f"{len(win)}거래일 누적 순매수 동향", 38, bold=True)
+    T(880 + 470, 224, "(단위: 만주)", 26, INK2)
+
+    # 왼쪽 표
+    x1, cols = 790, [(390, "당일(주)"), (560, "금액(억)"), (790, f"{len(win)}일 누적")]
+    y0 = 280
+    T(40, y0, "투자자", 25, INK3)
+    for x, hd in cols:
+        T(x, y0, hd, 25, INK3, ha="right")
+    hline(y0 + 24, 40, x1, RULE2, 2)
+    rh = (H - 40 - (y0 + 26)) / len(INVESTORS)
+    y = y0 + 26 + rh / 2
+    for name, _, sub in INVESTORS:
+        q, a, c20 = t[f"{name}_qty"], t[f"{name}_amt"], win[f"{name}_qty"].sum()
+        main = name in MAIN_GROUPS
+        size = 36 if main else 32
+        if sub:
+            T(64, y, "· " + name, size, INK2)
+        else:
+            T(40, y, name, size, INK, bold=main)
+        T(390, y, _fmt_int(q), size, _sgn_color(q), bold=main, ha="right")
+        T(560, y, _fmt_eok(a), size - 3, _sgn_color(a if abs(a) >= 0.05 else 0), ha="right")
+        T(790, y, _fmt_int(c20), size - 4, _sgn_color(c20), ha="right")
+        hline(y + rh / 2, 40, x1, RULE2 if name in ("기관계", "사모펀드") else RULE)
+        y += rh
+
+    # 오른쪽 차트
+    top, bottom = 300, H - 90
+    ax = fig.add_axes([960 / W, 1 - bottom / H, 620 / W, (bottom - top) / H])
+    xs = list(range(len(win)))
+    ends = []
+    for n in MAIN_GROUPS:
+        cum = win[f"{n}_qty"].cumsum() / 1e4
+        ax.plot(xs, cum, color=SERIES[n], lw=4.5, solid_capstyle="round")
+        ax.plot(xs[-1], cum.iloc[-1], "o", ms=14, color=SERIES[n], mec="white", mew=3)
+        ends.append([cum.iloc[-1], n])
+    ax.axhline(0, color="#a9afb7", lw=2, zorder=0)
+    ax.grid(axis="y", color=RULE, lw=1.4)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.tick_params(colors=INK2, length=0, pad=10)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+    step = max(1, len(xs) // 3)
+    ticks = sorted(set(xs[::step]) | {xs[-1]})
+    if len(ticks) > 1 and ticks[-1] - ticks[-2] < step / 2:
+        ticks.pop(-2)
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([f"{win['date'].iloc[i][4:6]}/{win['date'].iloc[i][6:]}" for i in ticks])
+    for lab in ax.get_xticklabels() + ax.get_yticklabels():
+        lab.set_fontproperties(_BOLD)
+        lab.set_fontsize(22)
+    ax.set_xlim(-0.4, max(xs[-1], 1) + 0.4)
+    ax.margins(y=0.15)
+    lo, hi = ax.get_ylim()
+    gap = (hi - lo) * 62 / (bottom - top)
+    ends.sort()
+    for i in range(1, len(ends)):
+        if ends[i][0] - ends[i - 1][0] < gap:
+            ends[i][0] = ends[i - 1][0] + gap
+    for v, n in ends:
+        real = win[f"{n}_qty"].sum() / 1e4
+        ax.annotate("●", xy=(1.0, v), xycoords=("axes fraction", "data"), xytext=(14, 0),
+                    textcoords="offset points", va="center", fontsize=20, color=SERIES[n],
+                    annotation_clip=False, fontproperties=_BOLD)
+        ax.annotate(n, xy=(1.0, v), xycoords=("axes fraction", "data"), xytext=(38, 9),
+                    textcoords="offset points", va="center", fontsize=22, color=INK,
+                    annotation_clip=False, fontproperties=_BOLD)
+        ax.annotate(f"{real:+,.1f}", xy=(1.0, v), xycoords=("axes fraction", "data"), xytext=(38, -13),
+                    textcoords="offset points", va="center", fontsize=21, color=_sgn_color(real),
+                    annotation_clip=False, fontproperties=_BOLD)
+    fig.savefig(out_path, dpi=DPI, facecolor="white")
+    plt.close(fig)
+
+
+def render_board_blocks(date: str, stocks: list, img_dir, out_path):
+    """제목 + 종목 블록들 + 맨 아래 주석·자료 한 번."""
+    from pathlib import Path
+    from PIL import Image, ImageDraw, ImageFont
+    img_dir = Path(img_dir)
+    blocks = []
+    for s in stocks:
+        im = Image.open(img_dir / f"{date}_{s['code']}_block.png").convert("RGB")
+        blocks.append(im.resize((round(im.width * BOARD_SCALE), round(im.height * BOARD_SCALE)), Image.LANCZOS))
+    pad, head, foot = 24, 110, 110
+    W = max(b.width for b in blocks) + pad * 2
+    H = head + sum(b.height + pad for b in blocks) + foot
+    board = Image.new("RGB", (W, H), BOARD_BG)
+    y = head
+    for b in blocks:
+        board.paste(b, (pad, y))
+        y += b.height + pad
+    dr = ImageDraw.Draw(board)
+    reg, bold = next(((r, b) for r, b in _CANDIDATES if glob.glob(r)), (None, None))
+    font = lambda f, n: ImageFont.truetype(f, n) if f else ImageFont.load_default()
+    fb, fr, fs = font(bold if bold and glob.glob(bold) else reg, 46), font(reg, 30), font(reg, 24)
+    d = datetime.strptime(date, "%Y%m%d")
+    title = "OCI Group 수급 리포트"
+    dr.text((pad + 6, 32), title, font=fb, fill=INK)
+    dr.text((pad + 6 + dr.textlength(title, font=fb) + 28, 44),
+            f"{d:%Y.%m.%d} ({WEEK[d.weekday()]}) 장마감", font=fr, fill="#555555")
+    lab = "주석: "
+    lw = dr.textlength(lab, font=fs)
+    dr.text((pad + 6, y + 8), lab, font=fs, fill="#666666")
+    dr.text((pad + 6 + lw, y + 8), f"순매수 = 매수 - 매도 수량(주), 금액은 억원 · {WINDOW}일 누적 = 기준일 포함 최근 {WINDOW}거래일 합계",
+            font=fs, fill="#666666")
+    dr.text((pad + 6 + lw, y + 42), "기관계 = 금융투자·투자신탁·보험·은행·기타금융·연기금등·사모펀드 합계", font=fs, fill="#666666")
+    dr.text((pad + 6, y + 76), "자료: 한국거래소(KRX)", font=fs, fill="#666666")
+    board.save(out_path, optimize=True)

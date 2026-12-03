@@ -128,7 +128,7 @@ def build():
     cutoff = (datetime.now(KST) - timedelta(days=KEEP_DAYS)).strftime("%Y%m%d")
     by_date = defaultdict(dict)
     for p in IMG.glob("*.png"):
-        m = re.match(r"(\d{8})_(\d{6}|board|table)(_chart|_short|_board)?\.png$", p.name)
+        m = re.match(r"(\d{8})_(\d{6}|board|table)(_chart|_short|_board|_block)?\.png$", p.name)
         if not m:
             continue
         if m.group(1) < cutoff:
