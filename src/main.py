@@ -2,7 +2,7 @@
 
   python src/main.py build [--date YYYYMMDD] [--force]
       장 마감 후 데이터 조회 → 이력 누적 → 이미지·페이지 생성
-      → docs/img/{날짜}_board.png : 두 종목 카드·누적 차트·공매도 차트를 한 장으로 (팀즈 공유용)
+      → docs/img/{날짜}_{종목코드}_board.png : 종목별 카드·누적 차트·공매도 차트 한 장 (팀즈 공유용)
       → docs/msg/{날짜}.txt       : 팀즈 멘트 (페이지에서 [멘트 복사])
 """
 import argparse
@@ -112,8 +112,9 @@ def cmd_build(args):
             rows = None
         t = sdf.iloc[-1]
         items.append({"name": s["name"], "close": float(t["close"]), "chg_rate": float(t["chg_rate"]),
-                      "summary": line, "short_rows": rows})
-    render.render_board(date, STOCKS, img_dir, img_dir / f"{date}_board.png")
+                      "summary": line, "short_rows": rows, "df": sdf})
+    for s in STOCKS:   # 종목별 한 장 (팀즈 모바일 가독성)
+        render.render_board(date, [s], img_dir, img_dir / f"{date}_{s['code']}_board.png")
     webpage.MSG.mkdir(parents=True, exist_ok=True)
     (webpage.MSG / f"{date}.txt").write_text(message.make(date, items), encoding="utf-8")
     webpage.build()

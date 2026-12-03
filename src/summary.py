@@ -72,3 +72,37 @@ def make(df: pd.DataFrame) -> str:
             parts.append(f"{len(win)}일 누적 {name} 우위({fmt_shares(cum[top])})")
 
     return " · ".join(parts[:3]) if parts else "주요 주체 순매수 변화 미미"
+
+
+# ── 팀즈 멘트용: 수급 한 줄 / 특이점
+def flows(df: pd.DataFrame) -> str:
+    """기관 · 외국인 · 개인 당일 순매수 (예: 기관 +3.9만주 · 외국인 +2.1만주 · 개인 -6.3만주)."""
+    t = df.iloc[-1]
+    return " · ".join(f"{label} {fmt_shares(t[f'{col}_qty']) or '0주'}"
+                      for label, col in (("기관", "기관계"), ("외국인", "외국인"), ("개인", "개인")))
+
+
+def remarks(df: pd.DataFrame) -> str:
+    """눈에 띄는 점: 기관 세부 주도 주체, 3일 이상 연속 매매, 없으면 20일 누적 우위."""
+    t = df.iloc[-1]
+    win = df.tail(WINDOW)
+    out = []
+    inst = t["기관계_qty"]
+    if abs(inst) >= 1e4:
+        sign = 1 if inst > 0 else -1
+        lead = max(SUB_INST, key=lambda n: t[f"{n}_qty"] * sign)
+        if t[f"{lead}_qty"] * sign >= abs(inst) * 0.5:
+            out.append(f"기관 {'매수' if sign > 0 else '매도'}는 {lead} 주도({fmt_shares(t[f'{lead}_qty'])})")
+    streaks = []
+    for n in ["외국인", "기관계", "개인", "연기금등"]:
+        s = streak(df[f"{n}_qty"])
+        if abs(s) >= 3:
+            streaks.append((abs(s), "기관" if n == "기관계" else n, s))
+    for _, name, s in sorted(streaks, reverse=True)[:2]:
+        out.append(f"{name} {abs(s)}일 연속 순{'매수' if s > 0 else '매도'}")
+    if not out:
+        cum = {n: win[f"{n}_qty"].sum() for n in MAIN_GROUPS}
+        top = max(cum, key=lambda n: abs(cum[n]))
+        name = "기관" if top == "기관계" else top
+        out.append(f"{len(win)}일 누적 {name} 순{'매수' if cum[top] > 0 else '매도'} 우위({fmt_shares(cum[top])})")
+    return " · ".join(out)

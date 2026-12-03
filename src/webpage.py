@@ -32,6 +32,8 @@ main.wide{max-width:1120px}
 background:#2f6fdb;color:#fff;cursor:pointer}.copy:active{transform:translateY(1px)}
 .copy.ok{background:#00a37a}.msg{color:var(--ink2);font-size:13px}
 .step{font-weight:700;font-size:15px}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;align-items:start}
+.boards img{margin:0}
 textarea.ment{width:100%;box-sizing:border-box;font:inherit;font-size:15px;line-height:1.6;padding:12px 14px;
 border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);resize:vertical;margin:0 0 22px}
 """
@@ -74,11 +76,24 @@ def _ment(d: str) -> str:
             f"<textarea class='ment' id='m{d}' rows='{rows}' spellcheck='false'>{html.escape(text)}</textarea>")
 
 
-def _board(src: str, d: str) -> str:
-    step = "<span class='step'>② 이미지</span>" if (MSG / f"{d}.txt").exists() else ""
-    return (_ment(d) + f"<div class='bar'>{step}<button class='copy' data-src='{src}' data-name='OCI_Group_수급_{d}.png'>이미지 복사</button>"
-            "<span class='msg'>팀즈 대화창에 Ctrl+V로 붙여넣기</span></div>"
-            f"<img src='{src}' alt='OCI홀딩스·OCI {d} 수급 리포트'>")
+def _boards(d: str, base: str) -> str:
+    """① 멘트 + 종목별 한 장 이미지(②, ③ …)와 복사 버튼. base: 페이지에서 img 폴더까지 경로."""
+    imgs = [(st["name"], f"{d}_{st['code']}_board.png") for st in STOCKS
+            if (IMG / f"{d}_{st['code']}_board.png").exists()]
+    if not imgs and (IMG / f"{d}_board.png").exists():       # 예전 형식(두 종목 한 장)
+        imgs = [("OCI홀딩스·OCI", f"{d}_board.png")]
+    if not imgs:
+        return ""
+    has_msg = (MSG / f"{d}.txt").exists()
+    out = [_ment(d), "<div class='boards'>"]
+    for i, (name, f) in enumerate(imgs):
+        src = f"{base}{f}?v={_v(f)}"
+        step = f"<span class='step'>{'②③④⑤'[i]} {name}</span>" if has_msg else f"<span class='step'>{name}</span>"
+        out.append(f"<div><div class='bar'>{step}<button class='copy' data-src='{src}' "
+                   f"data-name='{name}_수급_{d}.png'>이미지 복사</button></div>"
+                   f"<img src='{src}' alt='{name} {d} 수급 리포트'></div>")
+    out.append("</div><p class='msg'>각 버튼을 누른 뒤 팀즈 대화창에 Ctrl+V로 붙여넣기</p>")
+    return "".join(out)
 
 
 VIEWER_STYLE = """
@@ -116,7 +131,7 @@ def build():
     cutoff = (datetime.now(KST) - timedelta(days=KEEP_DAYS)).strftime("%Y%m%d")
     by_date = defaultdict(dict)
     for p in IMG.glob("*.png"):
-        m = re.match(r"(\d{8})_(\d{6}|board)(_chart|_short)?\.png$", p.name)
+        m = re.match(r"(\d{8})_(\d{6}|board)(_chart|_short|_board)?\.png$", p.name)
         if not m:
             continue
         if m.group(1) < cutoff:
@@ -134,8 +149,9 @@ def build():
     if dates:
         d0 = dates[0]
         body.append(f"<h1>OCI Group 수급 리포트</h1><p class='sub'>{_label(d0)} 장마감 · 투자자별 순매수</p>")
-        if (IMG / f"{d0}_board.png").exists():
-            body.append(_board(f"img/{d0}_board.png?v={_v(f'{d0}_board.png')}", d0))
+        boards = _boards(d0, "img/")
+        if boards:
+            body.append(boards)
             body.append(f"<p class='sub'><a href='r/{d0}.html'>종목별로 크게 보기</a></p>")
         else:
             for s in STOCKS:
@@ -158,7 +174,7 @@ def build():
         if old.stem not in by_date:
             old.unlink()
     for d in dates:
-        board = _board(f"../img/{d}_board.png?v={_v(f'{d}_board.png')}", d) if (IMG / f"{d}_board.png").exists() else ""
+        board = _boards(d, "../img/")
         imgs = board + "".join(
             f"<section id='s{c}'><h2>{names.get(c, c)}</h2>"
             f"<div class='zoom'><img src='../img/{by_date[d][c]}?v={_v(by_date[d][c])}' alt='{names.get(c, c)} {d} 투자자별 순매수'></div>"
