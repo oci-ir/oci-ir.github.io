@@ -516,7 +516,7 @@ def render_block(stock: dict, df, summary: str, out_path):
     T(880 + 470, 224, "(단위: 만주)", 26, INK2)
 
     # 왼쪽 표
-    x1, cols = 790, [(390, "당일(주)"), (560, "금액(억)"), (790, f"{len(win)}일 누적")]
+    x1, cols = 790, [(390, "당일(주)"), (560, "금액(십억)"), (790, f"{len(win)}일 누적")]
     y0 = 280
     T(40, y0, "투자자", 25, INK3)
     for x, hd in cols:
@@ -533,7 +533,8 @@ def render_block(stock: dict, df, summary: str, out_path):
         else:
             T(40, y, name, size, INK, bold=main)
         T(390, y, _fmt_int(q), size, _sgn_color(q), bold=main, ha="right")
-        T(560, y, _fmt_eok(a), size - 3, _sgn_color(a if abs(a) >= 0.05 else 0), ha="right")
+        b = a / 10   # 억원 → 십억원
+        T(560, y, f"{b:+,.2f}" if abs(b) >= 0.005 else "0.00", size - 3, _sgn_color(b if abs(b) >= 0.005 else 0), ha="right")
         T(790, y, _fmt_int(c20), size - 4, _sgn_color(c20), ha="right")
         hline(y + rh / 2, 40, x1, RULE2 if name in ("기관계", "사모펀드") else RULE)
         y += rh
@@ -640,7 +641,7 @@ def render_stock_image(date: str, stock: dict, img_dir, out_path):
     lw = dr.textlength(lab, font=fs)
     c = "#666666"
     dr.text((x, y), lab, font=fs, fill=c)
-    dr.text((x + lw, y), f"순매수 = 매수 - 매도 수량(주), 금액은 억원 · {WINDOW}일 누적 = 기준일 포함 최근 {WINDOW}거래일 합계", font=fs, fill=c)
-    dr.text((x + lw, y + 30), "기관계 = 금융투자·투자신탁·보험·은행·기타금융·연기금등·사모펀드 합계", font=fs, fill=c)
+    dr.text((x + lw, y), "순매수 = 매수 - 매도 수량(주)", font=fs, fill=c)
+    dr.text((x + lw, y + 30), f"{WINDOW}일 누적 = 기준일 포함 최근 {WINDOW}거래일 합계", font=fs, fill=c)
     dr.text((x, y + 60), "자료: 한국거래소(KRX)", font=fs, fill=c)
     out.save(out_path, optimize=True)
