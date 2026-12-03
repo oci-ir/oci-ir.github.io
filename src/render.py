@@ -502,12 +502,13 @@ def render_block(stock: dict, df, summary: str, out_path):
     T(740, 58, f"{t['close']:,.0f}원", 54, bold=True, ha="right")
     arrow = "▲" if t["chg"] > 0 else "▼" if t["chg"] < 0 else "-"
     T(740, 118, f"{arrow} {abs(t['chg']):,.0f} ({t['chg_rate']:+.2f}%)", 30, _sgn_color(t["chg"]), bold=True, ha="right")
-    lines = _wrap(summary, 30)[:2]
+    lines = _wrap(summary, 32)[:3]
+    fs, gap = (33, 44) if len(lines) <= 2 else (28, 34)
     fig.add_artist(FancyBboxPatch((800 / W, 1 - 142 / H), (W - 840) / W, 116 / H,
                                   boxstyle="round,pad=0,rounding_size=0.008", transform=fig.transFigure,
                                   facecolor=PANEL, edgecolor="none"))
     for i, ln in enumerate(lines):
-        T(830, 84 - (len(lines) - 1) * 22 + 44 * i, ln, 33, INK, bold=True)
+        T(830, 84 - (len(lines) - 1) * gap / 2 + gap * i, ln, fs, INK, bold=True)
     hline(168, 40, W - 40, RULE2, 2)
 
     # 소제목
