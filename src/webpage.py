@@ -117,6 +117,21 @@ def _v(name: str) -> str:
     return hashlib.md5(f.read_bytes()).hexdigest()[:8] if f.exists() else "0"
 
 
+# 평일 15:40 이후인데 화면이 오늘 것이 아니면(아직 안 나왔거나 브라우저가 10분 캐시를 보여줄 때)
+# 안내를 띄우고 20초마다 캐시 없이 확인해, 오늘 리포트가 올라오면 저절로 새로 고친다.
+FRESH_JS = """<script>(function(){
+var m=document.querySelector('main[data-d]');if(!m)return;var shown=m.getAttribute('data-d');
+function today(){var k=new Date(Date.now()+9*3600e3);return{d:k.toISOString().slice(0,10).replace(/-/g,''),
+dow:k.getUTCDay(),hm:k.getUTCHours()*100+k.getUTCMinutes()};}
+var t=today();if(t.dow<1||t.dow>5||t.hm<1540||t.hm>=2100||shown===t.d)return;
+var w=document.getElementById('wait');w.style.display='block';
+w.textContent='오늘('+t.d.slice(4,6)*1+'/'+t.d.slice(6)*1+') 리포트 준비 중입니다. 보통 15:46쯤 올라오며, 올라오면 이 화면이 저절로 바뀝니다. (휴장일엔 없음)';
+function chk(){fetch('./?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(h){
+if(h.indexOf("data-d='"+today().d+"'")>=0){location.replace('./?t='+Date.now());}else{setTimeout(chk,20000);}
+}).catch(function(){setTimeout(chk,20000);});}
+chk();})();</script>"""
+
+
 def _label(d: str) -> str:
     dt = datetime.strptime(d, "%Y%m%d")
     return f"{dt:%Y.%m.%d} ({WEEK[dt.weekday()]})"
@@ -193,5 +208,7 @@ def build():
         "<!doctype html><html lang='ko'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=6,user-scalable=yes'>"
         "<meta name='robots' content='noindex'><title>OCI Group 수급 리포트</title>"
-        f"<style>{STYLE}</style></head><body><main class='wide'>{''.join(body)}</main>{COPY_JS}</body></html>",
+        f"<style>{STYLE}</style></head><body><main class='wide' data-d='{dates[0] if dates else ''}'>"
+        f"<p id='wait' class='msg' style='display:none;font-size:15px;padding:10px 14px;background:#fff6db;color:#5a4500;border-radius:10px;margin:0 0 14px'></p>"
+        f"{''.join(body)}</main>{COPY_JS}{FRESH_JS}</body></html>",
         encoding="utf-8")
