@@ -1,0 +1,58 @@
+<!doctype html><html lang='ko'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=6,user-scalable=yes'><meta name='robots' content='noindex'><title>OCI Group 수급 2026.12.11 (금)</title><style>
+:root{--bg:#ffffff;--ink:#191919;--ink2:#666;--rule:#e6e8eb;--panel:#f4f6f9}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--ink:#efefef;--ink2:#9c9c9c;--rule:#2a2a2a;--panel:#1f1f1f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
+font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:20px;margin:4px 0 2px}p.sub{color:var(--ink2);margin:0 0 16px;font-size:14px}
+img{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--rule);margin:0 0 14px;background:#fff}
+h2{font-size:16px;margin:28px 0 8px}
+ul{list-style:none;padding:0;margin:0}li{border-top:1px solid var(--rule);padding:12px 2px;display:flex;justify-content:space-between;gap:8px}
+a{color:inherit}li a{color:var(--ink2);font-size:14px}
+main.wide{max-width:1120px}
+.bar{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}
+.copy{font:inherit;font-size:15px;font-weight:600;padding:10px 18px;border-radius:10px;border:0;
+background:#2f6fdb;color:#fff;cursor:pointer}.copy:active{transform:translateY(1px)}
+.copy.ok{background:#00a37a}.msg{color:var(--ink2);font-size:13px}
+.step{font-weight:700;font-size:15px}
+.boards{display:grid;grid-template-columns:1fr;gap:20px;align-items:start}
+.boards img{margin:0}
+.ment{overflow-x:auto;background:#fff!important;color:#191919!important;font-size:14px;line-height:1.6;padding:12px 14px;
+border:1px solid var(--rule);border-radius:12px;background:var(--panel);color:var(--ink);resize:vertical;margin:0 0 22px}
+
+section{margin:0 0 22px}h2{margin:18px 0 8px}
+.zoom{margin:0 0 12px;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:12px;border:1px solid var(--rule);background:#fff}
+.zoom img{border:0;border-radius:0;margin:0;cursor:zoom-in}
+.zoom.on img{width:220%;max-width:none;cursor:zoom-out}
+</style></head><body><main><h1>OCI Group 수급 리포트</h1><p class='sub'>2026.12.11 (금) 장마감</p><div class='bar'><span class='step'>① 멘트</span><button class='copy copy-text' data-target='m20261211'>멘트 복사</button><span class='msg'>표까지 그대로 붙습니다 · 고쳐서 복사해도 됩니다</span></div><div class='ment' id='m20261211' contenteditable='true' spellcheck='false'><p>안녕하세요. IR팀입니다.<br>12월 11일(금) OCI Group 수급 동향 공유드립니다.</p></div><div class='boards'><div><div class='bar'><span class='step'>② OCI홀딩스</span><button class='copy' data-src='../img/20261211_010060_board.png?v=29ca310f' data-name='OCI홀딩스_수급_20261211.png'>이미지 복사</button></div><img src='../img/20261211_010060_board.png?v=29ca310f' alt='OCI홀딩스 20261211 수급 리포트'></div><div><div class='bar'><span class='step'>③ OCI</span><button class='copy' data-src='../img/20261211_456040_board.png?v=6ea7c2b8' data-name='OCI_수급_20261211.png'>이미지 복사</button></div><img src='../img/20261211_456040_board.png?v=6ea7c2b8' alt='OCI 20261211 수급 리포트'></div></div><p class='msg'>각 버튼을 누른 뒤 팀즈 대화창에 Ctrl+V로 붙여넣기</p><section id='s010060'><h2>OCI홀딩스</h2><div class='zoom'><img src='../img/20261211_010060.png?v=b93fa7b7' alt='OCI홀딩스 20261211 투자자별 순매수'></div><div class='zoom'><img src='../img/20261211_010060_chart.png?v=62266935' alt='OCI홀딩스 20거래일 누적 순매수 차트'></div></section><section id='s456040'><h2>OCI</h2><div class='zoom'><img src='../img/20261211_456040.png?v=d6b9d224' alt='OCI 20261211 투자자별 순매수'></div><div class='zoom'><img src='../img/20261211_456040_chart.png?v=1aef42fa' alt='OCI 20거래일 누적 순매수 차트'></div></section><p class='sub'><a href='../'>지난 리포트 보기</a></p></main><script>
+document.querySelectorAll('.zoom').forEach(function(z){
+  z.addEventListener('click',function(e){
+    var r=z.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+    var on=z.classList.toggle('on');
+    if(on){z.style.height=r.height+'px';z.scrollLeft=fx*z.scrollWidth-r.width/2;z.scrollTop=fy*z.scrollHeight-r.height/2;}
+    else{z.style.height='';}
+  });
+});
+</script><script>
+document.querySelectorAll('.copy-text').forEach(function(b){
+  var label=b.textContent, ta=document.getElementById(b.dataset.target);
+  function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
+  b.addEventListener('click',function(){
+    var r=document.createRange();r.selectNodeContents(ta);var sel=window.getSelection();
+    sel.removeAllRanges();sel.addRange(r);document.execCommand('copy');sel.removeAllRanges();
+    done('복사됨 · 팀즈에서 Ctrl+V');
+  });
+});
+document.querySelectorAll('.copy[data-src]').forEach(function(b){
+  var label=b.textContent, src=b.dataset.src, name=b.dataset.name;
+  function done(t){b.textContent=t;b.classList.add('ok');setTimeout(function(){b.textContent=label;b.classList.remove('ok');},2500);}
+  function download(){var a=document.createElement('a');a.href=src;a.download=name;document.body.appendChild(a);a.click();a.remove();done('다운로드됨');}
+  b.addEventListener('click',function(){
+    if(!(navigator.clipboard&&window.ClipboardItem)){return download();}
+    var blob=fetch(src,{cache:'no-store'}).then(function(r){return r.blob();});
+    navigator.clipboard.write([new ClipboardItem({'image/png':blob})])
+      .then(function(){done('복사됨 · 팀즈에서 Ctrl+V');})
+      .catch(download);
+  });
+});
+</script></body></html>
